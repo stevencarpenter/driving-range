@@ -44,7 +44,11 @@ vet:
 audit:
     "{{ GO }}" run ./cmd/golf audit
 
-check: test vet audit test-install test-commit-msg
+check: test vet audit test-install test-commit-msg agents-md
+
+# Fail when a CLAUDE.md is not a symlink to the AGENTS.md beside it.
+agents-md:
+    git ls-files -- AGENTS.md '*/AGENTS.md' CLAUDE.md '*/CLAUDE.md' | while read -r f; do d=$(dirname "$f"); [ "$(readlink "$d/CLAUDE.md")" = AGENTS.md ] || { echo "$d/CLAUDE.md must be a symlink to AGENTS.md" >&2; exit 1; }; done
 
 setup: build
     ./golf setup
