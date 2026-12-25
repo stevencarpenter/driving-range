@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vi, Vim, Neovim and LazyVim key differences</title>
+<meta name="description" content="Keys that behave differently in vi, Vim, Neovim, and LazyVim, and the ones that work in all of them."><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1b2420;--mute:#5a6861;--line:#dbe2de;--cap:#f1f5f3;--capline:#c3cec8;--accent:#0b6e45;--mine:#eef7f2}
+@media(prefers-color-scheme:dark){:root{--bg:#121715;--fg:#e2e9e5;--mute:#9aa9a1;--line:#2b3531;--cap:#202926;--capline:#43514b;--accent:#6fd3a2;--mine:#18241f}}
+*{box-sizing:border-box}
+html{scroll-padding-top:5.5rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+main,.top{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{padding-top:28px}
+h1{font-size:1.75rem;line-height:1.2;margin:0 0 6px}
+header p{margin:0;color:var(--mute);max-width:70ch}
+nav{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line);margin-top:16px}
+nav .top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding-top:10px;padding-bottom:10px}
+a{color:var(--accent)}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--capline);border-radius:6px;padding:6px 10px;width:230px;max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{margin:28px 0 0;min-width:0}
+h2{font-size:1.2rem;margin:0 0 4px}h3{font-size:1rem;margin:18px 0 4px}
+.note{margin:0 0 8px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+.three{min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:6px 12px 6px 0;border-bottom:1px solid var(--line);font-weight:400;overflow-wrap:break-word}
+thead th{color:var(--mute);font-size:.86rem;border-bottom-color:var(--capline)}
+.three th:first-child{width:14%}.lazy th:first-child{width:25%}.lazy th:nth-child(2){width:33%}
+.habits th:first-child{width:14%}.habits th:last-child{width:22%}.two th:first-child{width:36%}
+.lazy td:last-child{background:var(--mine);padding-left:12px}
+.lazy thead th:last-child{padding-left:12px}
+kbd{display:inline-block;font:.88em/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--cap);border:1px solid var(--capline);border-radius:4px;padding:0 5px;white-space:nowrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}
+@media(max-width:760px){.pair{grid-template-columns:1fr}nav{position:static}}
+#none{margin:28px 0;color:var(--mute)}
+footer{margin:32px 0 40px;color:var(--mute);font-size:.88rem;max-width:80ch}
+[hidden]{display:none!important}
+@media print{:root{--bg:#fff;--fg:#000;--mute:#444;--line:#ccc;--cap:#f4f4f4;--capline:#aaa;--mine:#f3f7f5}nav{display:none}body{font-size:10px}main,.top{max-width:none;padding:0}section{margin-top:14px}th,td{padding-top:2px;padding-bottom:2px}tr{break-inside:avoid}h2,h3{break-after:avoid}.scroll{overflow:visible}table{min-width:0!important}}
+</style></head><body>
+<header class="top"><h1>vi, Vim, Neovim and LazyVim key differences</h1>
+<p>What changes when you go from LazyVim to a plain editor on a server. Part of <a href="https://github.com/stevencarpenter/driving-range">Driving Range</a>, a terminal app for practicing Vim, shell, and text tools.</p></header>
+<nav aria-label="Sections"><div class="top"><input id="q" type="search" placeholder="Find a key or action  ( / )" aria-label="Find a key or action">
+<a href="#portable">Rely on</a><a href="#three">vi / Vim / Neovim</a><a href="#not-vi">Missing from vi</a><a href="#nvim-only">Neovim only</a><a href="#lazyvim">LazyVim</a><a href="#check">Check a key</a></div></nav>
+<main><section id="portable"><h2>Keys to rely on</h2><p class="note">These avoid the differences below.</p><div class="scroll"><table class="habits"><thead><tr><th scope="col">Keys</th><th scope="col">Does</th><th scope="col">Works in</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>cl</kbd></th><td>Substitute a character. LazyVim gives <kbd>s</kbd> to Flash.</td><td>vi, Vim, Neovim</td></tr>
+<tr><th scope="row"><kbd>cc</kbd></th><td>Substitute the whole line. LazyVim gives <kbd>S</kbd> to Flash.</td><td>vi, Vim, Neovim</td></tr>
+<tr><th scope="row"><kbd>y$</kbd></th><td>Copy to end of line. <kbd>Y</kbd> differs between editors.</td><td>vi, Vim, Neovim</td></tr>
+<tr><th scope="row"><kbd>yy</kbd></th><td>Copy the line. <kbd>Y</kbd> differs between editors.</td><td>vi, Vim, Neovim</td></tr>
+<tr><th scope="row"><kbd>dd</kbd></th><td>Delete the line and copy it, so <kbd>dd</kbd> then <kbd>p</kbd> moves a line.</td><td>vi, Vim, Neovim</td></tr>
+<tr><th scope="row"><kbd>&quot;0p</kbd></th><td>Paste the last thing copied with <kbd>y</kbd>, even after a <kbd>dd</kbd>.</td><td>Vim, Neovim</td></tr>
+<tr><th scope="row"><kbd>&quot;_dd</kbd></th><td>Delete the line without copying it.</td><td>Vim, Neovim</td></tr>
+</tbody></table></div></section>
+<section id="three"><h2>Same key, different behavior</h2><p class="note"><kbd>d</kbd> <kbd>c</kbd> <kbd>y</kbd> <kbd>p</kbd> <kbd>x</kbd> <kbd>s</kbd> <kbd>w</kbd> <kbd>b</kbd> <kbd>e</kbd> <kbd>f</kbd> <kbd>t</kbd> <kbd>.</kbd> work the same in stock vi, Vim and Neovim. These do not.</p><div class="scroll"><table class="three"><thead><tr><th scope="col">Key</th><th scope="col">vi</th><th scope="col">Vim</th><th scope="col">Neovim</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>u</kbd></th><td>Undoes one change. Again redoes it.</td><td>Multi-level undo</td><td>Same as Vim</td></tr>
+<tr><th scope="row"><kbd>Ctrl-R</kbd></th><td>Redraws the screen</td><td>Redo</td><td>Same as Vim</td></tr>
+<tr><th scope="row"><kbd>Y</kbd></th><td>Copies the line</td><td>Copies the line</td><td>Copies to end of line, like <kbd>y$</kbd></td></tr>
+<tr><th scope="row"><kbd>Q</kbd></th><td>Ex mode. Type <kbd>:vi</kbd> to leave.</td><td>Ex mode, or <kbd>gq</kbd> (format) with the default settings</td><td>Adds or removes a multicursor. Before 0.13, replayed the last recorded macro.</td></tr>
+<tr><th scope="row"><kbd>&amp;</kbd></th><td>Repeats the last <kbd>:s</kbd> without its flags</td><td>Same as vi</td><td>Keeps the flags</td></tr>
+<tr><th scope="row"><kbd>Ctrl-L</kbd></th><td>Redraws</td><td>Redraws</td><td>Redraws and clears search highlighting</td></tr>
+<tr><th scope="row"><kbd>*</kbd> <kbd>#</kbd></th><td>Not available</td><td>Search for the word under the cursor. Same in visual mode.</td><td>Same as Vim, but visual mode searches for the selected text</td></tr>
+<tr><th scope="row"><kbd>K</kbd></th><td>Not available</td><td>Opens the man page</td><td>Same, or shows docs when a language server is attached</td></tr>
+</tbody></table></div></section>
+<div class="pair"><section id="not-vi"><h2>Missing from vi</h2><p class="note">In both Vim and Neovim.</p><div class="scroll"><table class="two"><thead><tr><th scope="col">Keys</th><th scope="col">Feature</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>v</kbd> <kbd>V</kbd> <kbd>Ctrl-V</kbd></th><td>Visual mode: characters, lines, block</td></tr>
+<tr><th scope="row"><kbd>iw</kbd> <kbd>i&quot;</kbd> <kbd>ap</kbd></th><td>Text objects, as in <kbd>ciw</kbd></td></tr>
+<tr><th scope="row"><kbd>q</kbd></th><td>Record a macro</td></tr>
+<tr><th scope="row"><kbd>Ctrl-W</kbd></th><td>Window splits</td></tr>
+<tr><th scope="row"><kbd>gg</kbd></th><td>Go to the first line. In vi, use <kbd>1G</kbd>.</td></tr>
+<tr><th scope="row"><kbd>*</kbd> <kbd>#</kbd></th><td>Search for the word under the cursor</td></tr>
+</tbody></table></div></section>
+<section id="nvim-only"><h2>Mapped only in Neovim</h2><p class="note">Stock Vim does not do these on these keys.</p><div class="scroll"><table class="two"><thead><tr><th scope="col">Keys</th><th scope="col">Action</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>gcc</kbd> <kbd>gc</kbd></th><td>Toggle comment on a line, or over a motion</td></tr>
+<tr><th scope="row"><kbd>grn</kbd> <kbd>gra</kbd> <kbd>grr</kbd></th><td>Language server: rename, code action, references</td></tr>
+<tr><th scope="row"><kbd>gri</kbd> <kbd>grt</kbd></th><td>Language server: implementation, type definition</td></tr>
+<tr><th scope="row"><kbd>gO</kbd></th><td>List the symbols in the file</td></tr>
+<tr><th scope="row"><kbd>[d</kbd> <kbd>]d</kbd> <kbd>Ctrl-W d</kbd></th><td>Previous or next diagnostic, show diagnostic</td></tr>
+<tr><th scope="row"><kbd>[q</kbd> <kbd>]q</kbd></th><td>Previous or next quickfix item</td></tr>
+<tr><th scope="row"><kbd>[b</kbd> <kbd>]b</kbd></th><td>Previous or next buffer</td></tr>
+<tr><th scope="row"><kbd>[Space</kbd> <kbd>]Space</kbd></th><td>Add a blank line above or below</td></tr>
+<tr><th scope="row"><kbd>an</kbd> <kbd>in</kbd></th><td>In visual mode, grow or shrink the selection by syntax node</td></tr>
+</tbody></table></div></section>
+</div><section id="lazyvim"><h2>What LazyVim overrides</h2><p class="note">Keys that already do something in stock Neovim and do something else, or something more, in LazyVim.</p><div class="group" id="lazy-move"><h3>Moving and editing</h3><div class="scroll"><table class="lazy"><thead><tr><th scope="col">Key</th><th scope="col">Stock Neovim</th><th scope="col">LazyVim</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>s</kbd></th><td>Substitute character</td><td>Flash jump</td></tr>
+<tr><th scope="row"><kbd>S</kbd></th><td>Substitute whole line</td><td>Flash treesitter select</td></tr>
+<tr><th scope="row"><kbd>H</kbd> <kbd>L</kbd></th><td>Top or bottom of screen</td><td>Previous or next buffer</td></tr>
+<tr><th scope="row"><kbd>f</kbd> <kbd>F</kbd> <kbd>t</kbd> <kbd>T</kbd> <kbd>;</kbd> <kbd>,</kbd></th><td>Current line only</td><td>Flash: carries on to other lines</td></tr>
+<tr><th scope="row"><kbd>n</kbd> <kbd>N</kbd></th><td>Same or opposite direction as the search</td><td>Always forward, always backward</td></tr>
+<tr><th scope="row"><kbd>j</kbd> <kbd>k</kbd></th><td>File lines</td><td>Screen lines when text wraps and you give no count. Up and Down do the same.</td></tr>
+<tr><th scope="row"><kbd>Ctrl-H</kbd> <kbd>Ctrl-J</kbd></th><td>Left, down</td><td>Go to left or lower window</td></tr>
+<tr><th scope="row"><kbd>Ctrl-L</kbd></th><td>Redraw and clear search highlight</td><td>Go to right window</td></tr>
+<tr><th scope="row"><kbd>Ctrl-Left</kbd> <kbd>Ctrl-Right</kbd></th><td>Move by word</td><td>Resize the window</td></tr>
+<tr><th scope="row"><kbd>Space</kbd></th><td>Move right</td><td>Leader key</td></tr>
+</tbody></table></div></div>
+<div class="group" id="lazy-code"><h3>Code navigation</h3><div class="scroll"><table class="lazy"><thead><tr><th scope="col">Key</th><th scope="col">Stock Neovim</th><th scope="col">LazyVim</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>gr</kbd></th><td>Prefix for <kbd>grn</kbd>, <kbd>gra</kbd>, <kbd>grr</kbd> and others</td><td>References, immediately. Blocks the <kbd>gr</kbd> keys in normal mode when a language server is attached.</td></tr>
+<tr><th scope="row"><kbd>gd</kbd> <kbd>gD</kbd></th><td>Text search for the declaration</td><td>Language server definition, declaration</td></tr>
+<tr><th scope="row"><kbd>gI</kbd></th><td>Insert at column 1</td><td>Go to implementation</td></tr>
+<tr><th scope="row"><kbd>[[</kbd> <kbd>]]</kbd></th><td>Previous or next section</td><td>Previous or next reference</td></tr>
+<tr><th scope="row"><kbd>[c</kbd> <kbd>]c</kbd></th><td>Previous or next diff change</td><td>Class start. Diffs keep the stock behavior.</td></tr>
+<tr><th scope="row"><kbd>[f</kbd> <kbd>]f</kbd></th><td>Open file under cursor</td><td>Function start</td></tr>
+<tr><th scope="row"><kbd>[i</kbd> <kbd>]i</kbd></th><td>Show a line containing the keyword</td><td>Edge of the current scope</td></tr>
+<tr><th scope="row"><kbd>[a</kbd> <kbd>]a</kbd> <kbd>[A</kbd> <kbd>]A</kbd></th><td>Move through the argument list</td><td>Function parameters</td></tr>
+<tr><th scope="row"><kbd>[t</kbd> <kbd>]t</kbd></th><td>Tag matches</td><td>Todo comments</td></tr>
+<tr><th scope="row"><kbd>[B</kbd> <kbd>]B</kbd></th><td>First or last buffer</td><td>Move the buffer tab</td></tr>
+<tr><th scope="row"><kbd>g]</kbd></th><td>List matching tags</td><td>Right edge of a text object</td></tr>
+</tbody></table></div></div>
+<div class="group" id="lazy-visual"><h3>Visual mode</h3><div class="scroll"><table class="lazy"><thead><tr><th scope="col">Key</th><th scope="col">Stock Neovim</th><th scope="col">LazyVim</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>s</kbd> <kbd>S</kbd> <kbd>R</kbd></th><td>Replace the selection or its lines</td><td>Flash and treesitter search</td></tr>
+<tr><th scope="row"><kbd>&lt;</kbd> <kbd>&gt;</kbd></th><td>Indent and drop the selection</td><td>Indent and keep it</td></tr>
+<tr><th scope="row"><kbd>an</kbd> <kbd>in</kbd></th><td>Parent or child syntax node</td><td>Next text object. Also after an operator, as in <kbd>cin(</kbd>.</td></tr>
+</tbody></table></div></div>
+<div class="group" id="lazy-insert"><h3>Insert mode</h3><div class="scroll"><table class="lazy"><thead><tr><th scope="col">Key</th><th scope="col">Stock Neovim</th><th scope="col">LazyVim</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>(</kbd> <kbd>[</kbd> <kbd>{</kbd> <kbd>&quot;</kbd> <kbd>&#x27;</kbd> <kbd>`</kbd></th><td>Types one character</td><td>Adds the closing one too</td></tr>
+<tr><th scope="row"><kbd>Ctrl-K</kbd></th><td>Type a special character</td><td>Signature help</td></tr>
+<tr><th scope="row"><kbd>Ctrl-S</kbd></th><td>Signature help</td><td>Save file</td></tr>
+</tbody></table></div></div>
+<div class="group" id="lazy-same"><h3>Same job, extended</h3><div class="scroll"><table class="lazy"><thead><tr><th scope="col">Key</th><th scope="col">Stock Neovim</th><th scope="col">LazyVim</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>y</kbd> <kbd>p</kbd> <kbd>P</kbd> <kbd>gp</kbd> <kbd>gP</kbd> <kbd>[p</kbd> <kbd>]p</kbd></th><td>Copy and paste</td><td>Adds a yank history (yanky extra)</td></tr>
+<tr><th scope="row"><kbd>a</kbd> <kbd>i</kbd></th><td>Text objects, after an operator or in visual mode</td><td>Covers more objects and can find one ahead of the cursor</td></tr>
+<tr><th scope="row"><kbd>Ctrl-A</kbd> <kbd>Ctrl-X</kbd></th><td>Add to or subtract from a number</td><td>Handles more than numbers (dial extra)</td></tr>
+<tr><th scope="row"><kbd>[q</kbd> <kbd>]q</kbd> <kbd>[b</kbd> <kbd>]b</kbd> <kbd>[d</kbd> <kbd>]d</kbd></th><td>Quickfix, buffers, diagnostics</td><td>Same job, through LazyVim&#x27;s versions</td></tr>
+<tr><th scope="row"><kbd>Esc</kbd></th><td>Leave the current mode</td><td>Also clears search highlighting</td></tr>
+</tbody></table></div></div>
+</section>
+<section id="check"><h2>Check a key yourself</h2><div class="scroll"><table class="two"><thead><tr><th scope="col">Command</th><th scope="col">Does</th></tr></thead><tbody>
+<tr><th scope="row"><kbd>nvim --clean</kbd></th><td>Start Neovim without your config</td></tr>
+<tr><th scope="row"><kbd>vim --clean</kbd></th><td>Start Vim without your config</td></tr>
+<tr><th scope="row"><kbd>:verbose nmap s</kbd></th><td>Show what a normal-mode key is mapped to and where. Use <kbd>xmap</kbd>, <kbd>omap</kbd> or <kbd>imap</kbd> for visual, operator and insert mode.</td></tr>
+<tr><th scope="row"><kbd>:help default-mappings</kbd></th><td>Neovim&#x27;s full list of default mappings</td></tr>
+</tbody></table></div></section>
+<p id="none" hidden>No key or action matches. Keys are case-sensitive.</p>
+<footer>The vi column follows <a href="https://pubs.opengroup.org/onlinepubs/9799919799/utilities/vi.html">POSIX.1-2024</a>. BusyBox vi, common in small containers, differs from it and is not covered. The other columns come from Vim 9.1, Neovim 0.13.0, and LazyVim with a Lua file open and a language server attached. Other versions, file types, and LazyVim extras can change these keys.</footer></main>
+<script>
+const q=document.getElementById('q'),rows=[...document.querySelectorAll('tbody tr')];
+const keys=r=>[...r.querySelectorAll('th kbd')].map(k=>k.textContent);
+function run(){const v=q.value.trim(),low=v.toLowerCase();
+const exact=v&&rows.some(r=>keys(r).includes(v));
+for(const r of rows)r.hidden=!!v&&!(exact?keys(r).includes(v):r.textContent.toLowerCase().includes(low));
+for(const s of [...document.querySelectorAll('.group'),...document.querySelectorAll('section')])s.hidden=!s.querySelector('tbody tr:not([hidden])');
+document.getElementById('none').hidden=rows.some(r=>!r.hidden)}
+q.addEventListener('input',run);
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}else if(e.key==='Escape'&&document.activeElement===q){q.value='';run();q.blur()}});
+</script></body></html>
