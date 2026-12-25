@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/stevencarpenter/driving-range/compare/v0.2.0...v0.3.0) (2026-12-25)
+
+
+### Features
+
+* guide practice from the goal and add a BusyBox vi track ([#39](https://github.com/stevencarpenter/driving-range/issues/39)) ([025d737](https://github.com/stevencarpenter/driving-range/commit/025d73735c4bb52f69ccff238e64537d2e815d98))
+* show why each solution works beside it and add alternatives ([#40](https://github.com/stevencarpenter/driving-range/issues/40)) ([32cf8ae](https://github.com/stevencarpenter/driving-range/commit/32cf8aed618912c082b7bc2d588b3e414fed1e09))
+
+
+### Bug Fixes
+
+* restore the runtime build and add a Vim key cheat sheet ([#37](https://github.com/stevencarpenter/driving-range/issues/37)) ([98b595a](https://github.com/stevencarpenter/driving-range/commit/98b595ad6542470d590e47d6a0ee4d1b2517c225))
+
 ## [0.2.0](https://github.com/stevencarpenter/driving-range/compare/v0.1.1...v0.2.0) (2026-10-12)
 
 
