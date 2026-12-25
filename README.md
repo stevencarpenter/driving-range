@@ -6,7 +6,7 @@ Sharpen your terminal skills with short, practical challenges in your real edito
 
 **Pre-release: 631 exercises across 13 tracks.** Vim/Neovim, search/regex, Bash/core CLI, and awk each have 100 exercises. The `vi` track practices the BusyBox `vi` found in small containers. Today offers the next unfinished exercise for every track; fixed shared assignments cover a ten-day preview. See [the curriculum](docs/CURRICULUM.md) and [recorded validation evidence](docs/LAUNCH_AUDIT.md).
 
-[Get started](#quick-start) · [Install or upgrade](#installation-and-upgrades) · [Practice](#practice) · [Contribute](CONTRIBUTING.md) · [Author exercises](docs/AUTHORING.md) · [Security](SECURITY.md) · [License](#license)
+[Get started](#quick-start) · [Install or upgrade](#installation-and-upgrades) · [Practice](#practice) · [Vim key cheat sheet](https://stevencarpenter.github.io/driving-range/) · [Contribute](CONTRIBUTING.md) · [Author exercises](docs/AUTHORING.md) · [Security](SECURITY.md) · [License](#license)
 
 ## Quick start
 

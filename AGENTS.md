@@ -32,6 +32,7 @@ Track IDs and shard names differ. `jj` belongs to the `ancillary` shard and is n
 - `runtime/`: the checker image `Dockerfile` and the `golf-*` scripts, embedded by `runtime/embed.go`. `runtime/README.md` lists the sandbox limits.
 - `scripts/`: shard dispatch (`verify-runtime.sh`), release packaging, the commit-title check, and the smoke test.
 - `docs/AUTHORING.md`, `docs/CURRICULUM.md`, `docs/SOURCES.md`: exercise authoring, curriculum targets, and source rights policy.
+- `site/`: static files that `.github/workflows/pages.yml` publishes to GitHub Pages from `main`. `site/index.html` is the Vim key cheat sheet.
 - `IMPLEMENTATION.md`, `PRODUCT_PLAN.md`, and `PLAN_REVIEW.html` are historical snapshots, not current specs. `DESIGN.md` describes the current interface.
 
 ## Rules
