@@ -30,6 +30,8 @@ type Challenge struct {
 	Fixtures          []Fixture `json:"fixtures"`
 	// Walkthrough is teaching text kept outside the immutable definition.
 	Walkthrough []Step `json:"-"`
+	// Alternatives are other answers as good as the first, also kept outside it.
+	Alternatives []Alternative `json:"-"`
 }
 
 // Editor values name what hosts an exercise. EditorVi is BusyBox vi, which runs

@@ -51,8 +51,6 @@ func (m Model) contentLines() []string {
 	return strings.Split(ansi.Wrap(body, m.contentWidth(), ""), "\n")
 }
 
-const solutionHeading = "ONE WAY TO DO IT"
-
 // scrollToSolution puts the solution at the top of the page, because it is
 // below the visible part on a small terminal.
 func (m *Model) scrollToSolution() {
@@ -60,7 +58,7 @@ func (m *Model) scrollToSolution() {
 		return
 	}
 	for i, line := range m.contentLines() {
-		if strings.HasPrefix(ansi.Strip(line), solutionHeading) {
+		if strings.HasPrefix(ansi.Strip(line), model.SolutionHeading) {
 			m.offset = 0
 			m.scroll(i)
 			return
@@ -228,7 +226,9 @@ func (m Model) exerciseView() string {
 	}
 	// Once the solution is visible, comparing with it is the useful next step.
 	if a != nil && (a.Status == "solved" || a.SolutionRevealed) {
-		lines = append(lines, "", m.section(solutionHeading), paint(styles.text, c.Solution()), "", m.section("WHY IT WORKS"), paint(styles.text, c.Explanation))
+		for _, way := range c.Ways() {
+			lines = append(lines, "", m.section(way.Heading), paint(styles.text, way.Answer), "", paint(styles.text, way.Why))
+		}
 	}
 	if !finished {
 		// The target must fit an 80x24 terminal, so rarer actions follow it.

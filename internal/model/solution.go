@@ -27,6 +27,48 @@ func (c Challenge) Solution() string {
 	return "In the exercise folder:\n\n" + script
 }
 
+// Alternative is another answer that is as good as the first one. An editor
+// exercise has Steps and a shell exercise has a Script.
+type Alternative struct {
+	Steps  []Step `json:"steps,omitempty"`
+	Script string `json:"script,omitempty"`
+	Why    string `json:"why"`
+}
+
+// Way is one answer with the reason it works, ready to show.
+type Way struct{ Heading, Answer, Why string }
+
+// SolutionHeading introduces the first way.
+const SolutionHeading = "ONE WAY TO DO IT"
+
+// Ways lists every answer a player can compare with, the audited reference first.
+func (c Challenge) Ways() []Way {
+	ways := []Way{{SolutionHeading, c.Solution(), c.Explanation}}
+	for _, alt := range c.Alternatives {
+		// Solution frames the script the same way: which file, or which folder.
+		c.Walkthrough, c.ReferenceSolution = alt.Steps, c.AuditScript(alt)
+		ways = append(ways, Way{"ANOTHER WAY", c.Solution(), alt.Why})
+	}
+	return ways
+}
+
+// AuditScript is the script that performs an alternative in a prepared
+// container, in the form a reference solution has. It is empty for a Vim
+// exercise, whose keys are tested against Neovim instead.
+func (c Challenge) AuditScript(alt Alternative) string {
+	switch {
+	case c.Editor == EditorVi:
+		var keys strings.Builder
+		for _, step := range alt.Steps {
+			keys.WriteString(step.Keys)
+		}
+		return "golf-vi-keys " + c.Entrypoint + " '" + strings.ReplaceAll(keys.String(), "'", `'\''`) + "'\n"
+	case c.SubmissionFile != "":
+		return "cat > " + c.SubmissionFile + " <<'GOLF_SOLUTION'\n" + alt.Script + "\nGOLF_SOLUTION\n"
+	}
+	return alt.Script
+}
+
 // heredoc returns the lines that a script consisting of one heredoc writes.
 func heredoc(script, file string) (string, bool) {
 	rest, ok := strings.CutPrefix(script, "cat > "+file+" <<'")

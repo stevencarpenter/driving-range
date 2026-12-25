@@ -1,0 +1,2752 @@
+{
+  "vim.change-value": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/port=3000/port=8080/<Enter>",
+          "does": "replace the setting"
+        }
+      ],
+      "why": "One command with no cursor movement. Including port= in the pattern keeps other numbers safe."
+    }
+  ],
+  "vim.join-lines": [
+    {
+      "steps": [
+        {
+          "keys": ":1,3join<Enter>",
+          "does": "join lines 1 to 3"
+        }
+      ],
+      "why": "The Ex command names the lines, so it works from anywhere in the file."
+    }
+  ],
+  "vim.sort-block": [
+    {
+      "steps": [
+        {
+          "keys": "j",
+          "does": "go to the first hostname"
+        },
+        {
+          "keys": "V3j",
+          "does": "select four lines"
+        },
+        {
+          "keys": ":sort<Enter>",
+          "does": "sort the selection"
+        }
+      ],
+      "why": "Selecting the lines first saves reading line numbers. Vim fills in the range when you press : with a selection."
+    }
+  ],
+  "vim.numbered-list": [
+    {
+      "steps": [
+        {
+          "keys": "<C-v>G2l",
+          "does": "select the first three columns of every line"
+        },
+        {
+          "keys": "d",
+          "does": "delete them"
+        }
+      ],
+      "why": "Block mode deletes a column of text. It fits here because every prefix is three characters wide; with a two-digit number you would need the pattern."
+    }
+  ],
+  "vim.multi-file": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/3000/8080/<Enter>",
+          "does": "change the port in config.txt"
+        },
+        {
+          "keys": ":w<Enter>",
+          "does": "save it"
+        },
+        {
+          "keys": ":e worker.conf<Enter>",
+          "does": "open the other file"
+        },
+        {
+          "keys": ":%s/3000/8080/<Enter>",
+          "does": "change the port there"
+        }
+      ],
+      "why": "Two files are few enough to edit in turn. You see each result before you move on."
+    }
+  ],
+  "search.error-records": [
+    {
+      "script": "rg '^ERROR' app.log",
+      "why": "rg takes the same pattern and options."
+    },
+    {
+      "script": "awk '/^ERROR/' app.log",
+      "why": "A pattern with no action prints the matching lines, which is handy when you need fields from them next."
+    }
+  ],
+  "search.whole-word": [
+    {
+      "script": "grep -w fail notes.txt",
+      "why": "-w means the same in grep."
+    }
+  ],
+  "search.literal-pattern": [
+    {
+      "script": "grep -F '[warn]' rules.txt",
+      "why": "-F means the same in grep: treat the brackets as text."
+    },
+    {
+      "script": "rg '\\[warn\\]' rules.txt",
+      "why": "Escaping the brackets does the same as -F when there are only one or two special characters."
+    }
+  ],
+  "search.exclude-records": [
+    {
+      "script": "rg -vF '/health' access.log",
+      "why": "rg takes the same pattern and options."
+    }
+  ],
+  "search.capture-ids": [
+    {
+      "script": "rg -o -r '$1' 'request=([0-9]+)' requests.log",
+      "why": "The replacement prints only the captured group, so no second command has to cut the prefix off."
+    },
+    {
+      "script": "rg -oP 'request=\\K[0-9]+' requests.log",
+      "why": "\\K drops everything matched so far from the result. It needs -P, the PCRE2 engine."
+    }
+  ],
+  "search.case-fold": [
+    {
+      "script": "rg -i warning app.log",
+      "why": "rg takes the same pattern and options."
+    }
+  ],
+  "search.config-files": [
+    {
+      "script": "grep -rlF --include='*.conf' --exclude-dir=generated 'enabled=true' config | sort",
+      "why": "grep has separate options for file names and directory names. Unlike rg, it does not skip hidden or ignored files."
+    }
+  ],
+  "search.line-numbers": [
+    {
+      "script": "rg -nF TODO tasks.txt",
+      "why": "rg takes the same pattern and options. It leaves line numbers out of piped output unless you ask with -n."
+    },
+    {
+      "script": "awk '/TODO/ {print NR \":\" $0}' tasks.txt",
+      "why": "NR is the current line number, so you control the format of the prefix."
+    }
+  ],
+  "search.alternation": [
+    {
+      "script": "grep -E '^(WARN|ERROR) ' app.log",
+      "why": "grep understands the same pattern and is installed almost everywhere. -E turns on ( ) and | without backslashes."
+    }
+  ],
+  "search.count-matches": [
+    {
+      "script": "awk '/event=click/ {n++} END {print n+0}' events.txt",
+      "why": "awk succeeds when nothing matches, so there is no exit status to handle. n+0 prints 0 instead of an empty line."
+    }
+  ],
+  "shell.quote-path": [
+    {
+      "script": "cat reports/daily\\ summary.txt",
+      "why": "A backslash quotes one character, which is what tab completion types for you."
+    }
+  ],
+  "shell.leading-dash": [
+    {
+      "script": "cat ./-report.txt",
+      "why": "A path that starts with ./ cannot look like an option. This also works with commands that do not accept --."
+    }
+  ],
+  "shell.read-lines": [
+    {
+      "script": "awk '{print \"<\" $0 \">\"}' names.txt",
+      "why": "awk already works line by line and leaves spaces and backslashes alone."
+    }
+  ],
+  "shell.field-split": [
+    {
+      "script": "awk -F: '{print $2 \"=\" $1}' records.txt",
+      "why": "-F: splits each line at the colon, so no loop is needed."
+    }
+  ],
+  "shell.arithmetic": [
+    {
+      "script": "awk '{total += $1} END {print total+0}' counts.txt",
+      "why": "awk always reads input numbers as decimal, so leading zeroes need no special handling."
+    }
+  ],
+  "shell.printf-data": [
+    {
+      "script": "printf 'value=%s\\n' \"$(<value.txt)\"",
+      "why": "$(<file) reads the whole file and removes the final newline. The data is an argument, not the format, so % and \\ are safe."
+    }
+  ],
+  "sed.selected-range": [
+    {
+      "script": "awk '/^END$/ {active=0} active; /^BEGIN$/ {active=1}' payload.txt",
+      "why": "The order of the rules does the work: END switches off before the line is printed, and BEGIN switches on after it, so neither marker is printed."
+    }
+  ],
+  "fd.extension": [
+    {
+      "script": "find docs -type f -name '*.md' ! -path '*/.*' | LC_ALL=C sort",
+      "why": "find is installed everywhere. It includes hidden files by default, so leave them out yourself."
+    }
+  ],
+  "fd.hidden": [
+    {
+      "script": "find settings -type f -name '*.conf' | LC_ALL=C sort",
+      "why": "find includes hidden files without an option, so nothing has to be switched on."
+    }
+  ],
+  "find.prune": [
+    {
+      "script": "find project -type f -name '*.txt' ! -path '*/generated/*' | LC_ALL=C sort",
+      "why": "A path test is easier to read. find still walks through generated, which matters only when it is large."
+    }
+  ],
+  "zsh.array-boundaries": [
+    {
+      "script": "zsh -f -c 'for item in \"${(@f)$(<paths.txt)}\"; do print -r -- \"[$item]\"; done'",
+      "why": "The f flag splits the file at newlines, and the quotes with @ keep spaces."
+    }
+  ],
+  "zsh.glob-qualifier": [
+    {
+      "script": "zsh -f -c 'print -rl -- inbox/*.txt(.N:t)' | LC_ALL=C sort",
+      "why": "A modifier can follow the qualifiers inside the parentheses, so no loop is needed."
+    }
+  ],
+  "fzf.filter": [
+    {
+      "script": "fzf +i --filter=\"'deploy\" < commands.txt | LC_ALL=C sort",
+      "why": "A leading quote makes one term exact, so other terms in the same query can stay fuzzy. +i makes the search case sensitive."
+    }
+  ],
+  "jj.bookmark-parent": [
+    {
+      "script": "jj new\njj bookmark create launch -r @-",
+      "why": "Start the new change first and the one you were on becomes its parent, @-."
+    }
+  ],
+  "vim.swap-fields": [
+    {
+      "steps": [
+        {
+          "keys": ":%!awk -F, '{print $2 \",\" $1}'<Enter>",
+          "does": "send every line through awk"
+        }
+      ],
+      "why": "Any shell command can filter the buffer. awk names the fields, so there is no pattern to write for what lies between commas."
+    }
+  ],
+  "search.count-occurrences": [
+    {
+      "script": "awk '{n += gsub(/event=click/, \"\")} END {print n+0}' events.txt",
+      "why": "gsub returns how many replacements it made on the line. awk succeeds with a total of 0 and still fails when the file cannot be read."
+    }
+  ],
+  "search.ascii-digit-runs": [
+    {
+      "script": "LC_ALL=C grep -oE '[0-9]+' numbers.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. LC_ALL=C makes sure the range covers only ASCII digits."
+    }
+  ],
+  "search.crlf-records": [
+    {
+      "script": "grep -E $'^READY\\r?$' states.txt",
+      "why": "$'...' puts a real carriage return in the pattern, and ? makes it optional. The line is printed as it was."
+    }
+  ],
+  "search.match-byte-offsets": [
+    {
+      "script": "grep -boE 'ID=[0-9]+' records.txt",
+      "why": "-b and -o combine the same way in grep: the offset is that of the match, not of the line."
+    }
+  ],
+  "search.lookaround-digits": [
+    {
+      "script": "rg -o -r '$1' 'id=([0-9]+);' messages.txt",
+      "why": "Match the text on both sides, then print only the group. This needs no lookaround and no PCRE2."
+    }
+  ],
+  "search.negative-lookahead-word": [
+    {
+      "script": "rg '^deploy [^ \\t]' commands.txt | rg -v '^deploy legacy([ \\t]|$)'",
+      "why": "Two simple filters are easier to read than one pattern with a lookahead: keep the deploy lines, then drop the legacy ones."
+    }
+  ],
+  "search.hex-color-records": [
+    {
+      "script": "LC_ALL=C grep -xE '#[[:xdigit:]]{6}' colors.txt",
+      "why": "[[:xdigit:]] is the named class for hexadecimal digits in either case, and -x matches the whole line in grep too."
+    }
+  ],
+  "search.bounded-angle-spans": [
+    {
+      "script": "grep -o $'<[^<>\\r]*>' fragments.txt",
+      "why": "grep already works one line at a time, so only the carriage return needs excluding. $'...' turns \\r into that character."
+    }
+  ],
+  "search.same-record-conjunction": [
+    {
+      "script": "awk '/red/ && /blue/' events.txt",
+      "why": "awk can test both patterns on one line, so one command does it and more conditions are easy to add."
+    }
+  ],
+  "search.whole-file-conjunction": [
+    {
+      "script": "find logs -type f -exec grep -qF red {} \\; -exec grep -qF blue {} \\; -print | LC_ALL=C sort",
+      "why": "find runs the second grep only when the first one succeeds, so both tests apply to the same file. Paths with spaces are safe."
+    }
+  ],
+  "search.repeated-word-backreference": [
+    {
+      "script": "LC_ALL=C grep -oE '\\b([a-z]+)[[:blank:]]+\\1\\b' words.txt",
+      "why": "grep -E supports \\1 too, so PCRE2 is not needed. [[:blank:]] is a space or a tab."
+    }
+  ],
+  "search.named-capture-report": [
+    {
+      "script": "LC_ALL=C sed -nE 's/^([A-Z]+)=([0-9]+)$/\\2|\\1/p' pairs.txt",
+      "why": "With -n and the p flag, sed prints only the lines it changed, so it filters and rewrites in one step."
+    }
+  ],
+  "search.escaped-quoted-fields": [
+    {
+      "script": "grep -oE '\"([^\"\\\\]|\\\\.)*\"' fields.txt",
+      "why": "A field is a run of ordinary characters or backslash pairs. grep never crosses a line, so line endings need no mention."
+    }
+  ],
+  "search.option-like-pattern": [
+    {
+      "script": "rg -F -f pattern.txt labels.txt",
+      "why": "-f reads the pattern from the file, so it is never an argument. There is nothing to quote and a leading dash is safe."
+    }
+  ],
+  "search.binary-as-text": [
+    {
+      "script": "grep -aoE 'token=[0-9]+' payload.bin",
+      "why": "-a means the same in grep: treat binary data as text."
+    }
+  ],
+  "search.utf16-bom-log": [
+    {
+      "script": "iconv -f UTF-16 -t UTF-8 utf16.log | grep '^ERROR '",
+      "why": "Convert first, then search ordinary text. iconv reads the byte order mark to choose the byte order and leaves it out."
+    }
+  ],
+  "search.gzip-log": [
+    {
+      "script": "gzip -dc events.gz | grep '^ERROR '",
+      "why": "Decompressing to a pipe works with any search tool and leaves the file as it is."
+    }
+  ],
+  "search.punctuation-word-match": [
+    {
+      "script": "grep -wF -- -2 tokens.txt",
+      "why": "-w and -F work the same in grep, and -- keeps -2 from being read as an option."
+    }
+  ],
+  "search.per-file-zero-counts": [
+    {
+      "script": "grep -rcF needle counts | LC_ALL=C sort",
+      "why": "grep -c prints a count for every file, including zero, so it needs no extra option."
+    }
+  ],
+  "search.merged-context": [
+    {
+      "script": "grep -nC1 '^ERROR ' events.txt",
+      "why": "grep prints the same format: a colon after matching line numbers, a dash after context, and -- between groups."
+    }
+  ],
+  "search.per-file-match-limit": [
+    {
+      "script": "grep -H -m2 '^ERROR ' logs/a.log logs/b.log",
+      "why": "-m counts per file in grep too, and -H always prints the file name."
+    }
+  ],
+  "search.first-matching-run": [
+    {
+      "script": "awk '/^ERROR / {print; found=1; next} found {exit}' events.txt",
+      "why": "Print while the lines match and exit at the first other line after that. awk succeeds when nothing matches, so there is no exit status to handle."
+    }
+  ],
+  "search.first-match-byte-column": [
+    {
+      "script": "LC_ALL=C awk '{at = index($0, \"OK\")} at {print NR \":\" at \":\" $0}' positions.txt",
+      "why": "index returns the position of the first match, or 0. In the C locale awk counts bytes."
+    }
+  ],
+  "search.nul-delimited-records": [
+    {
+      "script": "while IFS= read -r -d '' record; do\n  if [[ $record == 'ERROR '* ]]; then printf '%s\\0' \"$record\"; fi\ndone < records.bin",
+      "why": "read -d '' stops at each NUL, so a newline inside a record is ordinary data and the test applies to the start of the record."
+    }
+  ],
+  "search.tokens-outside-quotes": [
+    {
+      "script": "sed -E 's/\"([^\"\\\\]|\\\\.)*\"/ /g' notes.txt | grep -ow TODO",
+      "why": "Remove the quoted fields first, then search what is left. Two plain steps replace the PCRE2 control verbs."
+    }
+  ],
+  "search.depth-limited-content": [
+    {
+      "script": "find data -maxdepth 2 -type f -exec grep -lF READY {} + | LC_ALL=C sort",
+      "why": "find controls the depth and grep reads the contents. The + passes many files to each grep."
+    }
+  ],
+  "search.ascii-word-boundaries": [
+    {
+      "script": "LC_ALL=C grep -aw OK boundaries.txt",
+      "why": "In the C locale only ASCII letters, digits and underscore are word characters. -a stops grep from calling the other bytes binary."
+    }
+  ],
+  "search.multiple-patterns": [
+    {
+      "script": "grep -F -f patterns.txt events.txt",
+      "why": "-F and -f mean the same in grep."
+    }
+  ],
+  "search.only-matching-files": [
+    {
+      "script": "grep -rLF --include='*.conf' 'deprecated=true' services | LC_ALL=C sort",
+      "why": "-L lists the files without a match, and --include limits the names. Unlike rg, grep also reads hidden and ignored files."
+    }
+  ],
+  "shell.read-unterminated": [
+    {
+      "script": "awk '{print \"<\" $0 \">\"}' names.txt",
+      "why": "awk treats a last line without a newline as a record and always prints one after it."
+    }
+  ],
+  "sed.squeeze-blank-lines": [
+    {
+      "script": "cat -s notes.txt",
+      "why": "cat has an option for exactly this: -s squeezes repeated empty lines into one."
+    }
+  ],
+  "awk.stable-deduplicate": [
+    {
+      "script": "awk '!seen[$0]++' events.txt",
+      "why": "The count is 0, which is false, the first time a line appears. A true pattern with no action prints the line."
+    }
+  ],
+  "fd.case-sensitive": [
+    {
+      "script": "fd --case-sensitive --type f '^Test.*[.]py$' src | LC_ALL=C sort",
+      "why": "A pattern is a regular expression unless you ask for a glob. Anchor both ends to match the whole name."
+    }
+  ],
+  "python.frequency-ties": [
+    {
+      "script": "from collections import Counter\nfrom pathlib import Path\nlabels = Path('labels.txt').read_text().splitlines()\nfor label, count in Counter(sorted(labels)).most_common():\n    print(label, count)",
+      "why": "most_common sorts by count and keeps insertion order for ties, so sorting the labels first settles them."
+    }
+  ],
+  "zsh.path-modifiers": [
+    {
+      "script": "while IFS= read -r item; do\n  print -r -- \"${${item##*/}%.*}\"\ndone < paths.txt",
+      "why": "The same two steps with the operators that Bash also has. zsh can nest them."
+    }
+  ],
+  "zsh.join-array": [
+    {
+      "script": "items=()\nwhile IFS= read -r item; do items+=(\"$item\"); done < items.txt\nIFS='|'\nprint -r -- \"${items[*]}\"",
+      "why": "\"${items[*]}\" joins with the first character of IFS. This also works in Bash."
+    }
+  ],
+  "zsh.pattern-captures": [
+    {
+      "script": "export LC_ALL=C\nwhile IFS= read -r code; do\n  if [[ $code =~ '^([a-z]+)([0-9]+)$' ]]; then\n    print -r -- \"${match[1]}|${match[2]}\"\n  else\n    print -r -- invalid\n  fi\ndone < codes.txt",
+      "why": "=~ takes a regular expression and also fills match. It needs no EXTENDED_GLOB, but it does need both anchors."
+    }
+  ],
+  "git.stage-deletion": [
+    {
+      "script": "git rm -- api.txt",
+      "why": "git rm also works when the file is already gone, and stages the deletion."
+    }
+  ],
+  "git.restore-index-version": [
+    {
+      "script": "git checkout -- api.txt",
+      "why": "git checkout is the older command for this and you will still see it often. With a path and no revision, it also copies from the index."
+    }
+  ],
+  "git.restore-historical-path": [
+    {
+      "script": "git show HEAD~1:api.txt > api.txt",
+      "why": "git show prints a file from any revision. Redirecting it changes only the working file, so the index stays as it is."
+    }
+  ],
+  "git.undo-commit-keep-work": [
+    {
+      "script": "git reset HEAD~1",
+      "why": "--mixed is the default, so you can leave it out."
+    }
+  ],
+  "git.switch-existing-branch": [
+    {
+      "script": "git checkout review",
+      "why": "git checkout is the older command for this and you will still see it often. git switch does only this job, so it cannot be mistaken for restoring a file."
+    }
+  ],
+  "git.move-unchecked-branch": [
+    {
+      "script": "git fetch . main:topic",
+      "why": "Fetching from your own repository moves the branch only if that is a fast-forward, so it cannot lose commits. git branch -f does not check."
+    }
+  ],
+  "git.detach-at-parent": [
+    {
+      "script": "git checkout HEAD~1",
+      "why": "git checkout is the older command for this and you will still see it often. Checking out a revision that is not a branch detaches HEAD."
+    }
+  ],
+  "git.attach-detached-work": [
+    {
+      "script": "git checkout -b rescue",
+      "why": "git checkout is the older command for this and you will still see it often. -b creates the branch, the same as -c in git switch."
+    }
+  ],
+  "git.restore-both-destinations": [
+    {
+      "script": "git checkout HEAD -- api.txt",
+      "why": "git checkout is the older command for this and you will still see it often. With a revision, it writes both the index and the working file."
+    }
+  ],
+  "git.unstage-preserve": [
+    {
+      "script": "git reset -- api.txt",
+      "why": "git reset with a path changes only the index. It is the older form of git restore --staged."
+    }
+  ],
+  "git.restore-one": [
+    {
+      "script": "git checkout -- notes.txt",
+      "why": "git checkout is the older command for this and you will still see it often. Nothing is staged here, so the index holds the committed text."
+    }
+  ],
+  "jj.edit-parent": [
+    {
+      "script": "jj prev --edit",
+      "why": "jj prev --edit moves to the parent without naming it."
+    }
+  ],
+  "jj.new-parallel-change": [
+    {
+      "script": "jj new @- -m Experiment",
+      "why": "@- is the parent of the current change, so you do not need a bookmark on it."
+    }
+  ],
+  "jj.restore-parent-path": [
+    {
+      "script": "jj restore api.txt",
+      "why": "With no --from, jj restore copies from the parent."
+    }
+  ],
+  "jj.bookmark-advance": [
+    {
+      "script": "jj bookmark set release -r @",
+      "why": "jj bookmark set moves a bookmark that exists and creates one that does not. move reports a misspelled name."
+    }
+  ],
+  "jj.bookmark-backwards": [
+    {
+      "script": "jj bookmark set release -r @- --allow-backwards",
+      "why": "jj bookmark set does the same and also asks for --allow-backwards."
+    }
+  ],
+  "jj.rebase-descendants": [
+    {
+      "script": "jj rebase -b @ -o target",
+      "why": "-b moves the whole branch that contains a change, so you do not have to know where it starts."
+    }
+  ],
+  "jj.report-immediate-parents": [
+    {
+      "script": "jj log --no-graph -r 'parents(@)' -T description | LC_ALL=C sort",
+      "why": "parents() is the function form of the - suffix."
+    }
+  ],
+  "jj.report-descendants": [
+    {
+      "script": "jj log --no-graph -r 'feature+::' -T description | LC_ALL=C sort",
+      "why": "Start at the children of feature, and feature itself is never in the set."
+    }
+  ],
+  "jj.report-ancestry-path": [
+    {
+      "script": "jj log --no-graph -r 'base+::tip' -T description | LC_ALL=C sort",
+      "why": "Start at the children of base, and base itself is never in the set."
+    }
+  ],
+  "vim.inner-word-setting": [
+    {
+      "steps": [
+        {
+          "keys": ":s/obsolete/ready/<Enter>",
+          "does": "replace the word on this line"
+        }
+      ],
+      "why": "The word appears once on the current line, so a substitution without a range is just as short."
+    }
+  ],
+  "vim.inner-word-identifier": [
+    {
+      "steps": [
+        {
+          "keys": ":s/temporary/ready/<Enter>",
+          "does": "replace the word on this line"
+        }
+      ],
+      "why": "The word appears once on the current line, so a substitution without a range is just as short."
+    }
+  ],
+  "vim.inner-big-word-url": [
+    {
+      "steps": [
+        {
+          "keys": "/https<Enter>",
+          "does": "go to the start of the URL"
+        },
+        {
+          "keys": "cWhttps://new.example/b<Esc>",
+          "does": "change to the next space"
+        }
+      ],
+      "why": "The search leaves the cursor on the first character, so cW (change to the end of the WORD) covers the same text as ciW."
+    }
+  ],
+  "vim.inner-big-word-option": [
+    {
+      "steps": [
+        {
+          "keys": "w",
+          "does": "go to the option"
+        },
+        {
+          "keys": "cW--mode=fast<Esc>",
+          "does": "change to the next space"
+        }
+      ],
+      "why": "w leaves the cursor on the first character, so cW (change to the end of the WORD) covers the same text as ciW."
+    }
+  ],
+  "vim.delete-inner-word-gap": [
+    {
+      "steps": [
+        {
+          "keys": "w",
+          "does": "go to the word"
+        },
+        {
+          "keys": "de",
+          "does": "delete to its last character"
+        }
+      ],
+      "why": "de stops on the last character of the word, so the spaces on both sides stay."
+    }
+  ],
+  "vim.delete-inner-word-indent": [
+    {
+      "steps": [
+        {
+          "keys": "/temporary<Enter>",
+          "does": "go to the word"
+        },
+        {
+          "keys": "de",
+          "does": "delete to its last character"
+        }
+      ],
+      "why": "de stops on the last character of the word, so the spaces on both sides stay."
+    }
+  ],
+  "vim.delete-around-word-middle": [
+    {
+      "steps": [
+        {
+          "keys": "w",
+          "does": "go to the word"
+        },
+        {
+          "keys": "dw",
+          "does": "delete it and the space after it"
+        }
+      ],
+      "why": "dw deletes up to the start of the next word, so it takes the space after obsolete too. daw does not need the cursor on the first character."
+    }
+  ],
+  "vim.change-parens-arguments": [
+    {
+      "steps": [
+        {
+          "keys": "f(",
+          "does": "go to the parenthesis"
+        },
+        {
+          "keys": "cibvalue<Esc>",
+          "does": "change the text inside"
+        }
+      ],
+      "why": "b is another name for the ( ) block. cib is easier to type than ci( and does the same."
+    }
+  ],
+  "vim.change-parens-nested": [
+    {
+      "steps": [
+        {
+          "keys": "/left<Enter>",
+          "does": "go inside the inner call"
+        },
+        {
+          "keys": "cibvalue<Esc>",
+          "does": "change its arguments"
+        }
+      ],
+      "why": "b is another name for the ( ) block. cib is easier to type than ci( and does the same."
+    }
+  ],
+  "vim.change-braces-object": [
+    {
+      "steps": [
+        {
+          "keys": "f{",
+          "does": "go to the brace"
+        },
+        {
+          "keys": "ciBready:true<Esc>",
+          "does": "change the text inside"
+        }
+      ],
+      "why": "B is another name for the { } block, so ciB does the same as ci{."
+    }
+  ],
+  "vim.change-braces-nested": [
+    {
+      "steps": [
+        {
+          "keys": "/debug<Enter>",
+          "does": "go inside the child"
+        },
+        {
+          "keys": "ciBready:true<Esc>",
+          "does": "change its body"
+        }
+      ],
+      "why": "B is another name for the { } block, so ciB does the same as ci{."
+    }
+  ],
+  "vim.change-till-comma-field": [
+    {
+      "steps": [
+        {
+          "keys": "ciwready<Esc>",
+          "does": "change the word under the cursor"
+        }
+      ],
+      "why": "The field is a single word, so ciw covers it from any position inside it. ct, is the better habit when a field can contain spaces."
+    }
+  ],
+  "vim.delete-lines-one": [
+    {
+      "steps": [
+        {
+          "keys": ":2d<Enter>",
+          "does": "delete line 2"
+        }
+      ],
+      "why": "The Ex command names the line, so the cursor can be anywhere."
+    }
+  ],
+  "vim.delete-lines-count": [
+    {
+      "steps": [
+        {
+          "keys": ":2,3d<Enter>",
+          "does": "delete lines 2 and 3"
+        }
+      ],
+      "why": "The Ex command names both ends, so the cursor can be anywhere and there is nothing to count."
+    }
+  ],
+  "vim.yank-put-line-first": [
+    {
+      "steps": [
+        {
+          "keys": ":t.<Enter>",
+          "does": "copy this line below itself"
+        }
+      ],
+      "why": ":t copies lines without using a register, so whatever you yanked earlier is still there."
+    }
+  ],
+  "vim.yank-put-line-indented": [
+    {
+      "steps": [
+        {
+          "keys": ":2t2<Enter>",
+          "does": "copy line 2 below line 2"
+        }
+      ],
+      "why": ":t copies lines without using a register, and the cursor does not have to be on the line."
+    }
+  ],
+  "vim.dot-repeat-words": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/\\S\\+$/ready/<Enter>",
+          "does": "replace the last word on every line"
+        }
+      ],
+      "why": "Every line needs the same edit to its last word, so one anchored substitution covers them all."
+    }
+  ],
+  "vim.dot-repeat-assignments": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/=.*/=ready/<Enter>",
+          "does": "replace every value"
+        }
+      ],
+      "why": "Every line needs the same edit after the equals sign, so one substitution covers them all."
+    }
+  ],
+  "vim.block-insert-all": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/^/# /<Enter>",
+          "does": "insert at the start of every line"
+        }
+      ],
+      "why": "^ matches the start of a line without consuming anything, so replacing it inserts text there."
+    }
+  ],
+  "vim.block-insert-middle": [
+    {
+      "steps": [
+        {
+          "keys": ":2,4normal I// <Enter>",
+          "does": "type the prefix on lines 2 to 4"
+        }
+      ],
+      "why": ":normal types the same Normal mode keys on each line of the range. Here that avoids escaping the slashes in a substitution."
+    }
+  ],
+  "search.clock-time-records": [
+    {
+      "script": "LC_ALL=C grep -xE '([01][0-9]|2[0-3]):[0-5][0-9]' times.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "shell.path-tail": [
+    {
+      "script": "sed 's|.*/||' paths.txt",
+      "why": ".* takes as much as it can, so the pattern removes everything through the last slash."
+    },
+    {
+      "script": "awk -F/ '{print $NF}' paths.txt",
+      "why": "With / as the separator, the last field is the name. A path without a slash has one field, which is itself."
+    }
+  ],
+  "shell.final-extension": [
+    {
+      "script": "sed 's/\\.[^.]*$//' names.txt",
+      "why": "[^.]* cannot contain a dot, so the match starts at the last one."
+    }
+  ],
+  "shell.first-separator": [
+    {
+      "script": "sed 's|:|/|' images.txt",
+      "why": "s without g replaces only the first match on each line. Using | as the separator avoids escaping the slash."
+    }
+  ],
+  "shell.mask-digits": [
+    {
+      "script": "sed 's/[0-9]/X/g' messages.txt",
+      "why": "One substitution covers every line, so no loop is needed."
+    },
+    {
+      "script": "tr '0-9' 'X' < messages.txt",
+      "why": "tr replaces single characters. When the second set is shorter, its last character is used for the rest."
+    }
+  ],
+  "shell.fixed-width-slice": [
+    {
+      "script": "cut -c3-6 records.txt",
+      "why": "cut takes character positions, counted from 1."
+    }
+  ],
+  "shell.case-conversion": [
+    {
+      "script": "tr 'A-Z' 'a-z' < label.txt\ntr 'a-z' 'A-Z' < label.txt",
+      "why": "tr works in any shell. ${label,,} needs Bash 4 or newer, and the Bash that macOS ships is older."
+    }
+  ],
+  "shell.sparse-array": [
+    {
+      "script": "sort -t'|' -k1,1n slots.txt | sed 's/|\\(.*\\)/=[\\1]/'",
+      "why": "Only the assigned indexes are in the file, so sorting it by number and changing the format is enough."
+    }
+  ],
+  "shell.append-array": [
+    {
+      "script": "awk '{print \"[\" $0 \"]\"}' base.txt extras.txt",
+      "why": "awk reads its file arguments one after the other, so there is nothing to collect first."
+    }
+  ],
+  "shell.array-window": [
+    {
+      "script": "read -r start count < window.txt\ntail -n \"+$((start + 1))\" items.txt | head -n \"$count\" | sed 's/.*/<&>/'",
+      "why": "tail -n +N starts at line N, counted from 1, and head stops early if there are fewer lines than asked for."
+    }
+  ],
+  "shell.empty-delimited-fields": [
+    {
+      "script": "awk -F'|' '{printf \"first=[%s] middle=[%s] last=[%s]\\n\", $1, $2, $3}' rows.txt",
+      "why": "With a single-character separator, awk keeps empty fields."
+    }
+  ],
+  "shell.capture-multiline": [
+    {
+      "script": "printf '<%s>\\n' \"$(<message.txt)\"",
+      "why": "$(<file) is Bash's shorter form of $(cat file). Both remove the trailing newlines."
+    }
+  ],
+  "shell.append-both-streams": [
+    {
+      "script": "bash producer.sh &>> build.log",
+      "why": "&>> is Bash's short form of >> file 2>&1, so the order of two redirections cannot go wrong. It needs Bash 4 or newer."
+    }
+  ],
+  "shell.capture-status": [
+    {
+      "script": "if output=$(bash task.sh); then code=0; else code=$?; fi\nprintf 'status=%s\\n<%s>\\n' \"$code\" \"$output\"",
+      "why": "Testing the assignment keeps the status and also works under set -e, which would stop the script after a plain failed assignment."
+    }
+  ],
+  "shell.separate-loop-input": [
+    {
+      "script": "while IFS= read -r item; do bash worker.sh \"$item\" < /dev/null; done < items.txt",
+      "why": "Give the worker its own empty input, and it can no longer read the loop's records."
+    }
+  ],
+  "shell.shift-operands": [
+    {
+      "script": "mapfile -t args < args.txt\nprintf 'action=[%s]\\ndestination=[%s]\\n' \"${args[0]}\" \"${args[1]}\"\nprintf 'remaining=%s\\n' \"$(( ${#args[@]} - 2 ))\"\nfor arg in \"${args[@]:2}\"; do printf 'payload=[%s]\\n' \"$arg\"; done",
+      "why": "An array slice reaches the remaining arguments without changing the positional parameters."
+    }
+  ],
+  "shell.duration-report": [
+    {
+      "script": "awk '{printf \"%02d:%02d\\n\", $1 / 60, $1 % 60}' seconds.txt",
+      "why": "awk reads the number as decimal, so leading zeroes are harmless, and %d drops the fraction of a minute."
+    }
+  ],
+  "shell.numeric-maximum": [
+    {
+      "script": "awk '$1+0 > max {max = $1+0} END {print max+0}' values.txt",
+      "why": "Adding 0 makes awk compare numbers and also drops the leading zeroes."
+    }
+  ],
+  "shell.literal-heredoc": [
+    {
+      "script": "cat label.txt\nprintf '%s\\n' '$HOME' '$(whoami)' '`hostname`'",
+      "why": "Single quotes stop every expansion, and printf repeats its format for each argument."
+    }
+  ],
+  "shell.aligned-status": [
+    {
+      "script": "awk -F'|' '{printf \"%-6s %03d\\n\", $1, $2}' rows.txt",
+      "why": "awk has the same printf formats and splits the fields for you."
+    }
+  ],
+  "shell.keep-loop-state": [
+    {
+      "script": "bash producer.sh | awk '$0 != \"\" {print \"[\" $0 \"]\"; count++} END {print \"count=\" count+0}'",
+      "why": "The whole loop is one awk process, so its counter is still there in END."
+    }
+  ],
+  "awk.reorder-delimited": [
+    {
+      "script": "awk -F'|' '{printf \"%s\\t%s, %s\\n\", $3, $2, $1}' people.txt",
+      "why": "printf puts the whole layout in one string, so there is no output separator to set."
+    }
+  ],
+  "awk.validate-fields": [
+    {
+      "script": "awk '{print NR \":\" (/^[^|]+\\|[^|]+\\|[^|]+$/ ? \"valid\" : \"invalid\")}' rows.txt",
+      "why": "One pattern describes a valid line: three nonempty runs of characters other than the pipe."
+    }
+  ],
+  "awk.bounded-regions": [
+    {
+      "script": "awk '/^END$/ {active=0} active; /^BEGIN$/ {active=1}' regions.txt",
+      "why": "The order of the rules does the work: END switches off before the line is printed, and BEGIN switches on after it, so neither marker is printed."
+    }
+  ],
+  "awk.join-continuations": [
+    {
+      "script": "sed -e ':a' -e '/\\\\$/{N;s/\\\\\\n//;ba' -e '}' fragments.txt",
+      "why": "While the line ends in a backslash, N appends the next line and s removes the backslash and the newline between them."
+    }
+  ],
+  "awk.minimum-row": [
+    {
+      "script": "sort -s -t'|' -k2,2n scores.txt | head -n 1",
+      "why": "Sort by the score and take the first row. -s keeps tied rows in input order."
+    }
+  ],
+  "awk.argmax-by-key": [
+    {
+      "script": "LC_ALL=C sort -s -t'|' -k1,1 -k3,3nr scores.txt | awk -F'|' '!seen[$1]++'",
+      "why": "Sort by region and then by score, largest first, and keep the first row of each region. -s keeps tied rows in input order."
+    }
+  ],
+  "awk.duplicate-counts": [
+    {
+      "script": "awk 'NR==FNR {count[$0]++; next} count[$0]>1 && !shown[$0]++ {printf \"[%s]|%d\\n\", $0, count[$0]; found=1} END {if (!found) print \"none\"}' events.txt events.txt",
+      "why": "Reading the file twice gives you every total before the first line is printed, so input order needs no extra array. NR==FNR is true only for the first pass."
+    }
+  ],
+  "awk.normalize-whitespace": [
+    {
+      "script": "sed -E 's/[[:blank:]]+/ /g; s/^ //; s/ $//; s/.*/[&]/' lines.txt",
+      "why": "Each step is visible: collapse the runs, trim both ends, then add the brackets."
+    }
+  ],
+  "awk.run-lengths": [
+    {
+      "script": "uniq -c runs.txt | sed -E 's/^ *([0-9]+) (.*)$/[\\2]|\\1/'",
+      "why": "uniq -c already counts adjacent identical lines, so only the format has to change."
+    }
+  ],
+  "awk.composite-key-totals": [
+    {
+      "script": "awk -F'|' '{total[$1 \"|\" $2]+=$3} END {for (key in total) printf \"%s|%d\\n\", key, total[key]}' usage.txt | LC_ALL=C sort -t'|' -k1,1 -k2,2",
+      "why": "Build the key in the output format, and nothing has to be split apart at the end. This is safe because the keys contain no pipe."
+    }
+  ],
+  "awk.literal-environment": [
+    {
+      "script": "awk 'NR==FNR {prefix=$0; next} {print prefix $0}' prefix.txt values.txt",
+      "why": "Text that awk reads from a file is never treated as escapes or code. NR==FNR is true only for the first file."
+    }
+  ],
+  "sed.line-number": [
+    {
+      "script": "IFS= read -r number < number.txt\nawk -v wanted=\"$number\" 'NR == wanted' lines.txt",
+      "why": "-v passes the number in as data, so it never becomes part of the program."
+    }
+  ],
+  "sed.last-record": [
+    {
+      "script": "tail -n 1 lines.txt",
+      "why": "tail is made for this and does not have to read a large file from the start."
+    }
+  ],
+  "sed.exclude-comments": [
+    {
+      "script": "awk '!/^[[:blank:]]*#/' notes.txt",
+      "why": "! prints the lines that do not match. grep -v does the same, but exits with status 1 when no line is left."
+    }
+  ],
+  "sed.strip-inline-comments": [
+    {
+      "script": "cut -d'#' -f1 notes.txt",
+      "why": "The text before the first # is the first field. cut prints a line without the separator unchanged."
+    }
+  ],
+  "sed.swap-captures": [
+    {
+      "script": "awk -F'|' '{print $2 \", \" $1}' names.txt",
+      "why": "awk names the fields, so there is no pattern to write for what lies between the pipes."
+    }
+  ],
+  "sed.insert-warning": [
+    {
+      "script": "awk '$0 == \"ERROR\" {print \"ATTENTION\"} {print}' states.txt",
+      "why": "Print the extra line first, then every line as it is."
+    }
+  ],
+  "sed.first-in-file": [
+    {
+      "script": "awk '!done && sub(/pending/, \"ready\") {done=1} {print}' states.txt",
+      "why": "sub returns 1 when it replaced something, so a flag stops it after the first success."
+    }
+  ],
+  "sed.reverse-hold-space": [
+    {
+      "script": "sed '1!G;h;$!d' lines.txt",
+      "why": "The same idea in its usual one-line form: append what is held, hold the result, and print only at the last line."
+    },
+    {
+      "script": "tac lines.txt",
+      "why": "tac is made for this. It belongs to GNU coreutils; on macOS the equivalent is tail -r."
+    }
+  ],
+  "sed.previous-record": [
+    {
+      "script": "awk 'NR > 1 {print previous \" -> \" $0} {previous = $0}' lines.txt",
+      "why": "A variable holds the previous line, which replaces the hold space."
+    }
+  ],
+  "sed.collect-error-report": [
+    {
+      "script": "awk '/^ERROR / {report = report sep $0; sep = \" | \"} END {if (sep) print report}' log.txt",
+      "why": "The separator is empty for the first match and set afterwards, so it appears only between records."
+    }
+  ],
+  "sed.iterative-word-replacement": [
+    {
+      "script": "LC_ALL=C sed 's/\\bcat\\b/dog/g' words.txt",
+      "why": "\\b marks a word boundary without using up a character, so neighboring words do not get in each other's way. It is a GNU extension that macOS sed does not have."
+    }
+  ],
+  "fd.glob-digit-slot": [
+    {
+      "script": "fd --case-sensitive --type f '^part[0-9][.]dat$' tree | LC_ALL=C sort",
+      "why": "The same rule as a regular expression. Unlike a glob, it needs anchors to match the whole name."
+    }
+  ],
+  "fd.regex-alternatives": [
+    {
+      "script": "fd --case-sensitive --type f --glob '{main,lib}.rs' tree | LC_ALL=C sort",
+      "why": "Braces list alternatives in a glob, and a glob always matches the whole name."
+    }
+  ],
+  "fd.extension-union": [
+    {
+      "script": "fd --ignore-case --type f '[.](rs|toml)$' tree | LC_ALL=C sort",
+      "why": "One pattern can cover both endings. The $ rejects names with anything after the extension."
+    }
+  ],
+  "fd.required-fragments": [
+    {
+      "script": "fd --case-sensitive --type f 'test.*unit|unit.*test' tree | LC_ALL=C sort",
+      "why": "One pattern spells out both orders. This stays readable with two fragments; with more, use --and."
+    }
+  ],
+  "fd.unrestricted-audit": [
+    {
+      "script": "find tree -type f -name '*.conf' | LC_ALL=C sort",
+      "why": "find knows nothing about hidden files or ignore files, so it already looks at everything."
+    }
+  ],
+  "fd.base-directory-output": [
+    {
+      "script": "(cd tree && fd --type f --extension rs) | LC_ALL=C sort",
+      "why": "Changing directory in a subshell gives the same relative paths and leaves your own directory alone."
+    }
+  ],
+  "find.grouped-name-union": [
+    {
+      "script": "find tree -type f -name '*.[ch]' | LC_ALL=C sort",
+      "why": "A bracket set covers names that differ in one character, so no grouping is needed."
+    }
+  ],
+  "find.path-ancestor": [
+    {
+      "script": "find tree -type f -name '*.py' -path '*/tests/*' | LC_ALL=C sort",
+      "why": "* in -path also matches slashes, so one test covers tests at any depth."
+    }
+  ],
+  "find.literal-brackets": [
+    {
+      "script": "find tree -type f -name 'report\\[1].txt' | LC_ALL=C sort",
+      "why": "A backslash makes the bracket literal. The single quotes pass it on to find."
+    }
+  ],
+  "find.prune-hidden-directories": [
+    {
+      "script": "find tree -type f ! -path '*/.*/*' | LC_ALL=C sort",
+      "why": "The test rejects a path with a hidden directory in it, but not a hidden file name at the end. find still visits those directories."
+    }
+  ],
+  "find.directory-sentinel": [
+    {
+      "script": "find tree -mindepth 2 -type f -name manifest.json -exec dirname {} \\; | LC_ALL=C sort",
+      "why": "Look for the file and print its directory. -mindepth 2 leaves out tree itself."
+    }
+  ],
+  "find.content-predicate": [
+    {
+      "script": "grep -rlxF READY tree | LC_ALL=C sort",
+      "why": "grep -r walks the tree itself. -l prints each path once and stops reading at the first match."
+    }
+  ],
+  "find.files-without-marker": [
+    {
+      "script": "grep -rLF BLOCK tree | LC_ALL=C sort",
+      "why": "-L lists the files without a match, and grep -r walks the tree itself."
+    }
+  ],
+  "find.root-scoped-prune": [
+    {
+      "script": "find tree -type f ! -path 'tree/cache/*' ! -path 'tree/vendor/*' | LC_ALL=C sort",
+      "why": "Two path tests are easier to read than a prune. Starting them with tree/ keeps the nested directories of the same name."
+    }
+  ],
+  "find.aggregate-byte-total": [
+    {
+      "script": "find tree -type f -printf '%s\\n' | awk '{files++; bytes += $1} END {printf \"files=%d\\nbytes=%d\\n\", files, bytes}'",
+      "why": "find already knows each size, so no file has to be opened and no path is passed along. -printf is a GNU extension that macOS find does not have."
+    }
+  ],
+  "find.printf-relative-paths": [
+    {
+      "script": "(cd tree && find . -type f) | sed 's|^\\./||' | LC_ALL=C sort",
+      "why": "This works without -printf, which macOS find does not have. Searching from inside tree leaves only ./ to remove."
+    }
+  ],
+  "python.stable-numeric-sort": [
+    {
+      "script": "import json\nwith open('scores.json', encoding='utf-8') as source:\n    rows = json.load(source)\nfor row in sorted(rows, key=lambda row: -row['score']):\n    print(row['name'])",
+      "why": "Negating the number reverses the order, and the sort stays stable. This form also lets you add an ascending second key."
+    }
+  ],
+  "python.casefold-first-spelling": [
+    {
+      "script": "first = {}\nwith open('labels.txt', encoding='utf-8', newline='\\n') as source:\n    for line in source:\n        label = line.removesuffix('\\n')\n        first.setdefault(label.casefold(), label)\nfor label in first.values():\n    print(label)",
+      "why": "setdefault stores a value only for a new key, and a dict keeps insertion order."
+    }
+  ],
+  "python.overlapping-literal-count": [
+    {
+      "script": "import json\nimport re\nwith open('config.json', encoding='utf-8') as source:\n    config = json.load(source)\nprint(len(re.findall(f\"(?={re.escape(config['needle'])})\", config['text'])))",
+      "why": "A lookahead matches without using up text, so matches can overlap. re.escape keeps the needle literal."
+    }
+  ],
+  "python.adjacent-deltas": [
+    {
+      "script": "import json\nwith open('values.json', encoding='utf-8') as source:\n    values = json.load(source)\nfor previous, current in zip(values, values[1:]):\n    print(current - previous)",
+      "why": "Pairing the list with itself shifted by one does the same, and works before Python 3.10, which added pairwise."
+    }
+  ],
+  "python.rolling-three-maximum": [
+    {
+      "script": "import json\nwith open('values.json', encoding='utf-8') as source:\n    values = json.load(source)\nfor start in range(len(values) - 2):\n    print(max(values[start:start + 3]))",
+      "why": "The values are already in a list, so slices are simpler. The deque suits a stream you cannot index."
+    }
+  ],
+  "python.sha256-raw-bytes": [
+    {
+      "script": "import hashlib\nwith open('payload.bin', 'rb') as source:\n    print(hashlib.file_digest(source, 'sha256').hexdigest())",
+      "why": "file_digest reads the file in blocks, so a large file does not have to fit in memory. It needs Python 3.11 or newer."
+    }
+  ],
+  "vim.practice-forward-search-release": [
+    {
+      "steps": [
+        {
+          "keys": ":/pending/s//ready/<Enter>",
+          "does": "replace on the next matching line"
+        }
+      ],
+      "why": "The search is the address of the line to change, and the empty pattern in s// reuses it."
+    }
+  ],
+  "vim.practice-backward-search-release": [
+    {
+      "steps": [
+        {
+          "keys": "?pending<Enter>",
+          "does": "search backward from the top"
+        },
+        {
+          "keys": "ciwready<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A search wraps around the file, so searching backward from the first line reaches the last match without G."
+    }
+  ],
+  "vim.practice-next-match-release": [
+    {
+      "steps": [
+        {
+          "keys": "2/pending<Enter>",
+          "does": "go to the second match"
+        },
+        {
+          "keys": "ciwready<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A count in front of the search goes straight to that match."
+    }
+  ],
+  "vim.practice-star-word-release": [
+    {
+      "steps": [
+        {
+          "keys": "/pending second<Enter>",
+          "does": "find the line you want"
+        },
+        {
+          "keys": "ciwready<Esc>",
+          "does": "change the word"
+        }
+      ],
+      "why": "A longer search text that appears only once takes you there directly, with no word boundaries to think about."
+    }
+  ],
+  "vim.practice-range-substitute-release": [
+    {
+      "steps": [
+        {
+          "keys": "j",
+          "does": "go to line 2"
+        },
+        {
+          "keys": "Vj",
+          "does": "select two lines"
+        },
+        {
+          "keys": ":s/\\<pending\\>/ready/g<Enter>",
+          "does": "replace in the selection"
+        }
+      ],
+      "why": "Selecting the lines first saves reading line numbers. Vim fills in the range when you press : with a selection."
+    }
+  ],
+  "vim.practice-capture-reorder-release": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/^\\(\\l\\+\\): \\(\\d\\+\\)$/\\2 \\1/<Enter>",
+          "does": "reorder the matching records"
+        }
+      ],
+      "why": "Without \\v you escape the groups and the plus signs, but \\l and \\d are short names for the lowercase letters and digits."
+    }
+  ],
+  "vim.practice-forward-search-queue": [
+    {
+      "steps": [
+        {
+          "keys": ":/queued/s//active/<Enter>",
+          "does": "replace on the next matching line"
+        }
+      ],
+      "why": "The search is the address of the line to change, and the empty pattern in s// reuses it."
+    }
+  ],
+  "vim.practice-backward-search-queue": [
+    {
+      "steps": [
+        {
+          "keys": "?queued<Enter>",
+          "does": "search backward from the top"
+        },
+        {
+          "keys": "ciwactive<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A search wraps around the file, so searching backward from the first line reaches the last match without G."
+    }
+  ],
+  "vim.practice-next-match-queue": [
+    {
+      "steps": [
+        {
+          "keys": "2/queued<Enter>",
+          "does": "go to the second match"
+        },
+        {
+          "keys": "ciwactive<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A count in front of the search goes straight to that match."
+    }
+  ],
+  "vim.practice-star-word-queue": [
+    {
+      "steps": [
+        {
+          "keys": "/queued second<Enter>",
+          "does": "find the line you want"
+        },
+        {
+          "keys": "ciwactive<Esc>",
+          "does": "change the word"
+        }
+      ],
+      "why": "A longer search text that appears only once takes you there directly, with no word boundaries to think about."
+    }
+  ],
+  "vim.practice-range-substitute-queue": [
+    {
+      "steps": [
+        {
+          "keys": "j",
+          "does": "go to line 2"
+        },
+        {
+          "keys": "Vj",
+          "does": "select two lines"
+        },
+        {
+          "keys": ":s/\\<queued\\>/active/g<Enter>",
+          "does": "replace in the selection"
+        }
+      ],
+      "why": "Selecting the lines first saves reading line numbers. Vim fills in the range when you press : with a selection."
+    }
+  ],
+  "vim.practice-capture-reorder-queue": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/^\\(\\l\\+\\): \\(\\d\\+\\)$/\\2 \\1/<Enter>",
+          "does": "reorder the matching records"
+        }
+      ],
+      "why": "Without \\v you escape the groups and the plus signs, but \\l and \\d are short names for the lowercase letters and digits."
+    }
+  ],
+  "vim.practice-forward-search-cache": [
+    {
+      "steps": [
+        {
+          "keys": ":/stale/s//fresh/<Enter>",
+          "does": "replace on the next matching line"
+        }
+      ],
+      "why": "The search is the address of the line to change, and the empty pattern in s// reuses it."
+    }
+  ],
+  "vim.practice-backward-search-cache": [
+    {
+      "steps": [
+        {
+          "keys": "?stale<Enter>",
+          "does": "search backward from the top"
+        },
+        {
+          "keys": "ciwfresh<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A search wraps around the file, so searching backward from the first line reaches the last match without G."
+    }
+  ],
+  "vim.practice-next-match-cache": [
+    {
+      "steps": [
+        {
+          "keys": "2/stale<Enter>",
+          "does": "go to the second match"
+        },
+        {
+          "keys": "ciwfresh<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A count in front of the search goes straight to that match."
+    }
+  ],
+  "vim.practice-star-word-cache": [
+    {
+      "steps": [
+        {
+          "keys": "/stale second<Enter>",
+          "does": "find the line you want"
+        },
+        {
+          "keys": "ciwfresh<Esc>",
+          "does": "change the word"
+        }
+      ],
+      "why": "A longer search text that appears only once takes you there directly, with no word boundaries to think about."
+    }
+  ],
+  "vim.practice-range-substitute-cache": [
+    {
+      "steps": [
+        {
+          "keys": "j",
+          "does": "go to line 2"
+        },
+        {
+          "keys": "Vj",
+          "does": "select two lines"
+        },
+        {
+          "keys": ":s/\\<stale\\>/fresh/g<Enter>",
+          "does": "replace in the selection"
+        }
+      ],
+      "why": "Selecting the lines first saves reading line numbers. Vim fills in the range when you press : with a selection."
+    }
+  ],
+  "vim.practice-capture-reorder-cache": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/^\\(\\l\\+\\): \\(\\d\\+\\)$/\\2 \\1/<Enter>",
+          "does": "reorder the matching records"
+        }
+      ],
+      "why": "Without \\v you escape the groups and the plus signs, but \\l and \\d are short names for the lowercase letters and digits."
+    }
+  ],
+  "vim.practice-forward-search-editor": [
+    {
+      "steps": [
+        {
+          "keys": ":/draft/s//final/<Enter>",
+          "does": "replace on the next matching line"
+        }
+      ],
+      "why": "The search is the address of the line to change, and the empty pattern in s// reuses it."
+    }
+  ],
+  "vim.practice-backward-search-editor": [
+    {
+      "steps": [
+        {
+          "keys": "?draft<Enter>",
+          "does": "search backward from the top"
+        },
+        {
+          "keys": "ciwfinal<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A search wraps around the file, so searching backward from the first line reaches the last match without G."
+    }
+  ],
+  "vim.practice-next-match-editor": [
+    {
+      "steps": [
+        {
+          "keys": "2/draft<Enter>",
+          "does": "go to the second match"
+        },
+        {
+          "keys": "ciwfinal<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A count in front of the search goes straight to that match."
+    }
+  ],
+  "vim.practice-star-word-editor": [
+    {
+      "steps": [
+        {
+          "keys": "/draft second<Enter>",
+          "does": "find the line you want"
+        },
+        {
+          "keys": "ciwfinal<Esc>",
+          "does": "change the word"
+        }
+      ],
+      "why": "A longer search text that appears only once takes you there directly, with no word boundaries to think about."
+    }
+  ],
+  "vim.practice-range-substitute-editor": [
+    {
+      "steps": [
+        {
+          "keys": "j",
+          "does": "go to line 2"
+        },
+        {
+          "keys": "Vj",
+          "does": "select two lines"
+        },
+        {
+          "keys": ":s/\\<draft\\>/final/g<Enter>",
+          "does": "replace in the selection"
+        }
+      ],
+      "why": "Selecting the lines first saves reading line numbers. Vim fills in the range when you press : with a selection."
+    }
+  ],
+  "vim.practice-capture-reorder-editor": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/^\\(\\l\\+\\): \\(\\d\\+\\)$/\\2 \\1/<Enter>",
+          "does": "reorder the matching records"
+        }
+      ],
+      "why": "Without \\v you escape the groups and the plus signs, but \\l and \\d are short names for the lowercase letters and digits."
+    }
+  ],
+  "vim.practice-forward-search-deploy": [
+    {
+      "steps": [
+        {
+          "keys": ":/staging/s//shipped/<Enter>",
+          "does": "replace on the next matching line"
+        }
+      ],
+      "why": "The search is the address of the line to change, and the empty pattern in s// reuses it."
+    }
+  ],
+  "vim.practice-backward-search-deploy": [
+    {
+      "steps": [
+        {
+          "keys": "?staging<Enter>",
+          "does": "search backward from the top"
+        },
+        {
+          "keys": "ciwshipped<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A search wraps around the file, so searching backward from the first line reaches the last match without G."
+    }
+  ],
+  "vim.practice-next-match-deploy": [
+    {
+      "steps": [
+        {
+          "keys": "2/staging<Enter>",
+          "does": "go to the second match"
+        },
+        {
+          "keys": "ciwshipped<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A count in front of the search goes straight to that match."
+    }
+  ],
+  "vim.practice-star-word-deploy": [
+    {
+      "steps": [
+        {
+          "keys": "/staging second<Enter>",
+          "does": "find the line you want"
+        },
+        {
+          "keys": "ciwshipped<Esc>",
+          "does": "change the word"
+        }
+      ],
+      "why": "A longer search text that appears only once takes you there directly, with no word boundaries to think about."
+    }
+  ],
+  "vim.practice-range-substitute-deploy": [
+    {
+      "steps": [
+        {
+          "keys": "j",
+          "does": "go to line 2"
+        },
+        {
+          "keys": "Vj",
+          "does": "select two lines"
+        },
+        {
+          "keys": ":s/\\<staging\\>/shipped/g<Enter>",
+          "does": "replace in the selection"
+        }
+      ],
+      "why": "Selecting the lines first saves reading line numbers. Vim fills in the range when you press : with a selection."
+    }
+  ],
+  "vim.practice-capture-reorder-deploy": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/^\\(\\l\\+\\): \\(\\d\\+\\)$/\\2 \\1/<Enter>",
+          "does": "reorder the matching records"
+        }
+      ],
+      "why": "Without \\v you escape the groups and the plus signs, but \\l and \\d are short names for the lowercase letters and digits."
+    }
+  ],
+  "vim.practice-forward-search-audit": [
+    {
+      "steps": [
+        {
+          "keys": ":/unchecked/s//checked/<Enter>",
+          "does": "replace on the next matching line"
+        }
+      ],
+      "why": "The search is the address of the line to change, and the empty pattern in s// reuses it."
+    }
+  ],
+  "vim.practice-backward-search-audit": [
+    {
+      "steps": [
+        {
+          "keys": "?unchecked<Enter>",
+          "does": "search backward from the top"
+        },
+        {
+          "keys": "ciwchecked<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A search wraps around the file, so searching backward from the first line reaches the last match without G."
+    }
+  ],
+  "vim.practice-next-match-audit": [
+    {
+      "steps": [
+        {
+          "keys": "2/unchecked<Enter>",
+          "does": "go to the second match"
+        },
+        {
+          "keys": "ciwchecked<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "A count in front of the search goes straight to that match."
+    }
+  ],
+  "vim.practice-star-word-audit": [
+    {
+      "steps": [
+        {
+          "keys": "/unchecked second<Enter>",
+          "does": "find the line you want"
+        },
+        {
+          "keys": "ciwchecked<Esc>",
+          "does": "change the word"
+        }
+      ],
+      "why": "A longer search text that appears only once takes you there directly, with no word boundaries to think about."
+    }
+  ],
+  "vim.practice-range-substitute-audit": [
+    {
+      "steps": [
+        {
+          "keys": "j",
+          "does": "go to line 2"
+        },
+        {
+          "keys": "Vj",
+          "does": "select two lines"
+        },
+        {
+          "keys": ":s/\\<unchecked\\>/checked/g<Enter>",
+          "does": "replace in the selection"
+        }
+      ],
+      "why": "Selecting the lines first saves reading line numbers. Vim fills in the range when you press : with a selection."
+    }
+  ],
+  "vim.practice-capture-reorder-audit": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/^\\(\\l\\+\\): \\(\\d\\+\\)$/\\2 \\1/<Enter>",
+          "does": "reorder the matching records"
+        }
+      ],
+      "why": "Without \\v you escape the groups and the plus signs, but \\l and \\d are short names for the lowercase letters and digits."
+    }
+  ],
+  "search.practice-record-shape-release": [
+    {
+      "script": "LC_ALL=C grep -xE 'JOB [A-Z]{2}-[0-9]{3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-extract-ids-release": [
+    {
+      "script": "rg -o -r '$1' 'id=([0-9]+)' input.txt",
+      "why": "The replacement prints only the captured group, so no second command has to cut the prefix off."
+    }
+  ],
+  "search.practice-quoted-spans-release": [
+    {
+      "script": "grep -o '\"[^\"]*\"' input.txt",
+      "why": "grep never matches across lines, so the class only has to exclude the quote."
+    }
+  ],
+  "search.practice-severity-alternation-release": [
+    {
+      "script": "grep -E '^(WARN|ERROR): ' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -E turns on ( ) and | without backslashes."
+    }
+  ],
+  "search.practice-bounded-fields-release": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]{2,4}=[0-9]{1,3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-repeated-word-release": [
+    {
+      "script": "LC_ALL=C grep -oE '\\b([a-z]+)[[:blank:]]+\\1\\b' input.txt",
+      "why": "grep -E supports \\1 too, so PCRE2 is not needed. [[:blank:]] is a space or a tab."
+    }
+  ],
+  "search.practice-literal-dot-release": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]+\\.log' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-whole-token-release": [
+    {
+      "script": "grep -owE 'pending|ready' input.txt",
+      "why": "-w adds the word boundaries, so the pattern is only the two words."
+    }
+  ],
+  "search.practice-context-digits-release": [
+    {
+      "script": "rg -oP '\\bkey=\\K[0-9]+(?=[ \\t]|$)' input.txt",
+      "why": "\\K drops what was matched before it from the result. It reads left to right and, unlike a lookbehind, can follow text of any length."
+    }
+  ],
+  "search.practice-record-shape-queue": [
+    {
+      "script": "LC_ALL=C grep -xE 'JOB [A-Z]{2}-[0-9]{3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-extract-ids-queue": [
+    {
+      "script": "rg -o -r '$1' 'id=([0-9]+)' input.txt",
+      "why": "The replacement prints only the captured group, so no second command has to cut the prefix off."
+    }
+  ],
+  "search.practice-quoted-spans-queue": [
+    {
+      "script": "grep -o '\"[^\"]*\"' input.txt",
+      "why": "grep never matches across lines, so the class only has to exclude the quote."
+    }
+  ],
+  "search.practice-severity-alternation-queue": [
+    {
+      "script": "grep -E '^(WARN|ERROR): ' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -E turns on ( ) and | without backslashes."
+    }
+  ],
+  "search.practice-bounded-fields-queue": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]{2,4}=[0-9]{1,3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-repeated-word-queue": [
+    {
+      "script": "LC_ALL=C grep -oE '\\b([a-z]+)[[:blank:]]+\\1\\b' input.txt",
+      "why": "grep -E supports \\1 too, so PCRE2 is not needed. [[:blank:]] is a space or a tab."
+    }
+  ],
+  "search.practice-literal-dot-queue": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]+\\.log' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-whole-token-queue": [
+    {
+      "script": "grep -owE 'queued|active' input.txt",
+      "why": "-w adds the word boundaries, so the pattern is only the two words."
+    }
+  ],
+  "search.practice-context-digits-queue": [
+    {
+      "script": "rg -oP '\\bkey=\\K[0-9]+(?=[ \\t]|$)' input.txt",
+      "why": "\\K drops what was matched before it from the result. It reads left to right and, unlike a lookbehind, can follow text of any length."
+    }
+  ],
+  "search.practice-record-shape-cache": [
+    {
+      "script": "LC_ALL=C grep -xE 'JOB [A-Z]{2}-[0-9]{3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-extract-ids-cache": [
+    {
+      "script": "rg -o -r '$1' 'id=([0-9]+)' input.txt",
+      "why": "The replacement prints only the captured group, so no second command has to cut the prefix off."
+    }
+  ],
+  "search.practice-quoted-spans-cache": [
+    {
+      "script": "grep -o '\"[^\"]*\"' input.txt",
+      "why": "grep never matches across lines, so the class only has to exclude the quote."
+    }
+  ],
+  "search.practice-severity-alternation-cache": [
+    {
+      "script": "grep -E '^(WARN|ERROR): ' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -E turns on ( ) and | without backslashes."
+    }
+  ],
+  "search.practice-bounded-fields-cache": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]{2,4}=[0-9]{1,3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-repeated-word-cache": [
+    {
+      "script": "LC_ALL=C grep -oE '\\b([a-z]+)[[:blank:]]+\\1\\b' input.txt",
+      "why": "grep -E supports \\1 too, so PCRE2 is not needed. [[:blank:]] is a space or a tab."
+    }
+  ],
+  "search.practice-literal-dot-cache": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]+\\.log' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-whole-token-cache": [
+    {
+      "script": "grep -owE 'stale|fresh' input.txt",
+      "why": "-w adds the word boundaries, so the pattern is only the two words."
+    }
+  ],
+  "search.practice-context-digits-cache": [
+    {
+      "script": "rg -oP '\\bkey=\\K[0-9]+(?=[ \\t]|$)' input.txt",
+      "why": "\\K drops what was matched before it from the result. It reads left to right and, unlike a lookbehind, can follow text of any length."
+    }
+  ],
+  "search.practice-record-shape-editor": [
+    {
+      "script": "LC_ALL=C grep -xE 'JOB [A-Z]{2}-[0-9]{3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-extract-ids-editor": [
+    {
+      "script": "rg -o -r '$1' 'id=([0-9]+)' input.txt",
+      "why": "The replacement prints only the captured group, so no second command has to cut the prefix off."
+    }
+  ],
+  "search.practice-quoted-spans-editor": [
+    {
+      "script": "grep -o '\"[^\"]*\"' input.txt",
+      "why": "grep never matches across lines, so the class only has to exclude the quote."
+    }
+  ],
+  "search.practice-severity-alternation-editor": [
+    {
+      "script": "grep -E '^(WARN|ERROR): ' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -E turns on ( ) and | without backslashes."
+    }
+  ],
+  "search.practice-bounded-fields-editor": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]{2,4}=[0-9]{1,3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-repeated-word-editor": [
+    {
+      "script": "LC_ALL=C grep -oE '\\b([a-z]+)[[:blank:]]+\\1\\b' input.txt",
+      "why": "grep -E supports \\1 too, so PCRE2 is not needed. [[:blank:]] is a space or a tab."
+    }
+  ],
+  "search.practice-literal-dot-editor": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]+\\.log' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-whole-token-editor": [
+    {
+      "script": "grep -owE 'draft|final' input.txt",
+      "why": "-w adds the word boundaries, so the pattern is only the two words."
+    }
+  ],
+  "search.practice-context-digits-editor": [
+    {
+      "script": "rg -oP '\\bkey=\\K[0-9]+(?=[ \\t]|$)' input.txt",
+      "why": "\\K drops what was matched before it from the result. It reads left to right and, unlike a lookbehind, can follow text of any length."
+    }
+  ],
+  "search.practice-record-shape-deploy": [
+    {
+      "script": "LC_ALL=C grep -xE 'JOB [A-Z]{2}-[0-9]{3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-extract-ids-deploy": [
+    {
+      "script": "rg -o -r '$1' 'id=([0-9]+)' input.txt",
+      "why": "The replacement prints only the captured group, so no second command has to cut the prefix off."
+    }
+  ],
+  "search.practice-quoted-spans-deploy": [
+    {
+      "script": "grep -o '\"[^\"]*\"' input.txt",
+      "why": "grep never matches across lines, so the class only has to exclude the quote."
+    }
+  ],
+  "search.practice-severity-alternation-deploy": [
+    {
+      "script": "grep -E '^(WARN|ERROR): ' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -E turns on ( ) and | without backslashes."
+    }
+  ],
+  "search.practice-bounded-fields-deploy": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]{2,4}=[0-9]{1,3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-repeated-word-deploy": [
+    {
+      "script": "LC_ALL=C grep -oE '\\b([a-z]+)[[:blank:]]+\\1\\b' input.txt",
+      "why": "grep -E supports \\1 too, so PCRE2 is not needed. [[:blank:]] is a space or a tab."
+    }
+  ],
+  "search.practice-literal-dot-deploy": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]+\\.log' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-whole-token-deploy": [
+    {
+      "script": "grep -owE 'staging|shipped' input.txt",
+      "why": "-w adds the word boundaries, so the pattern is only the two words."
+    }
+  ],
+  "search.practice-context-digits-deploy": [
+    {
+      "script": "rg -oP '\\bkey=\\K[0-9]+(?=[ \\t]|$)' input.txt",
+      "why": "\\K drops what was matched before it from the result. It reads left to right and, unlike a lookbehind, can follow text of any length."
+    }
+  ],
+  "search.practice-record-shape-audit": [
+    {
+      "script": "LC_ALL=C grep -xE 'JOB [A-Z]{2}-[0-9]{3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-extract-ids-audit": [
+    {
+      "script": "rg -o -r '$1' 'id=([0-9]+)' input.txt",
+      "why": "The replacement prints only the captured group, so no second command has to cut the prefix off."
+    }
+  ],
+  "search.practice-quoted-spans-audit": [
+    {
+      "script": "grep -o '\"[^\"]*\"' input.txt",
+      "why": "grep never matches across lines, so the class only has to exclude the quote."
+    }
+  ],
+  "search.practice-severity-alternation-audit": [
+    {
+      "script": "grep -E '^(WARN|ERROR): ' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -E turns on ( ) and | without backslashes."
+    }
+  ],
+  "search.practice-bounded-fields-audit": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]{2,4}=[0-9]{1,3}' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-repeated-word-audit": [
+    {
+      "script": "LC_ALL=C grep -oE '\\b([a-z]+)[[:blank:]]+\\1\\b' input.txt",
+      "why": "grep -E supports \\1 too, so PCRE2 is not needed. [[:blank:]] is a space or a tab."
+    }
+  ],
+  "search.practice-literal-dot-audit": [
+    {
+      "script": "LC_ALL=C grep -xE '[a-z]+\\.log' input.txt",
+      "why": "grep understands the same pattern and is installed almost everywhere. -x matches the whole line in both."
+    }
+  ],
+  "search.practice-whole-token-audit": [
+    {
+      "script": "grep -owE 'unchecked|checked' input.txt",
+      "why": "-w adds the word boundaries, so the pattern is only the two words."
+    }
+  ],
+  "search.practice-context-digits-audit": [
+    {
+      "script": "rg -oP '\\bkey=\\K[0-9]+(?=[ \\t]|$)' input.txt",
+      "why": "\\K drops what was matched before it from the result. It reads left to right and, unlike a lookbehind, can follow text of any length."
+    }
+  ],
+  "shell.practice-head-lines-release": [
+    {
+      "script": "sed 2q input.txt",
+      "why": "sed prints each line as it reads it, and q stops after line 2."
+    }
+  ],
+  "shell.practice-cut-tabs-release": [
+    {
+      "script": "awk -F'\\t' '{print $2}' input.tsv",
+      "why": "A tab as the separator keeps empty fields and spaces, the same as cut."
+    }
+  ],
+  "shell.practice-tr-ascii-release": [
+    {
+      "script": "LC_ALL=C tr '[:lower:]' '[:upper:]' < input.txt",
+      "why": "The named classes say what you mean. In the C locale they cover only ASCII letters."
+    }
+  ],
+  "shell.practice-comm-sets-release": [
+    {
+      "script": "grep -vxFf right.txt left.txt",
+      "why": "-f takes the patterns from a file, and -xF compares whole literal lines. -v keeps the lines that are not in it. The files do not have to be sorted. grep exits with status 1 when it prints nothing."
+    }
+  ],
+  "shell.practice-wc-words-release": [
+    {
+      "script": "awk '{words += NF} END {print words+0}' input.txt",
+      "why": "NF is the number of words on a line. One command does it, with no padding to remove."
+    }
+  ],
+  "shell.practice-tee-copy-release": [
+    {
+      "script": "cp input.txt copy.txt",
+      "why": "cp is the direct way to copy a file. tee is useful when the data comes from a pipe and you also want to see it."
+    }
+  ],
+  "shell.practice-head-lines-queue": [
+    {
+      "script": "sed 3q input.txt",
+      "why": "sed prints each line as it reads it, and q stops after line 3."
+    }
+  ],
+  "shell.practice-cut-tabs-queue": [
+    {
+      "script": "awk -F'\\t' '{print $2}' input.tsv",
+      "why": "A tab as the separator keeps empty fields and spaces, the same as cut."
+    }
+  ],
+  "shell.practice-tr-ascii-queue": [
+    {
+      "script": "LC_ALL=C tr '[:lower:]' '[:upper:]' < input.txt",
+      "why": "The named classes say what you mean. In the C locale they cover only ASCII letters."
+    }
+  ],
+  "shell.practice-comm-sets-queue": [
+    {
+      "script": "grep -vxFf right.txt left.txt",
+      "why": "-f takes the patterns from a file, and -xF compares whole literal lines. -v keeps the lines that are not in it. The files do not have to be sorted. grep exits with status 1 when it prints nothing."
+    }
+  ],
+  "shell.practice-wc-words-queue": [
+    {
+      "script": "awk '{words += NF} END {print words+0}' input.txt",
+      "why": "NF is the number of words on a line. One command does it, with no padding to remove."
+    }
+  ],
+  "shell.practice-tee-copy-queue": [
+    {
+      "script": "cp input.txt copy.txt",
+      "why": "cp is the direct way to copy a file. tee is useful when the data comes from a pipe and you also want to see it."
+    }
+  ],
+  "shell.practice-head-lines-cache": [
+    {
+      "script": "sed 4q input.txt",
+      "why": "sed prints each line as it reads it, and q stops after line 4."
+    }
+  ],
+  "shell.practice-cut-tabs-cache": [
+    {
+      "script": "awk -F'\\t' '{print $2}' input.tsv",
+      "why": "A tab as the separator keeps empty fields and spaces, the same as cut."
+    }
+  ],
+  "shell.practice-tr-ascii-cache": [
+    {
+      "script": "LC_ALL=C tr '[:lower:]' '[:upper:]' < input.txt",
+      "why": "The named classes say what you mean. In the C locale they cover only ASCII letters."
+    }
+  ],
+  "shell.practice-comm-sets-cache": [
+    {
+      "script": "grep -vxFf right.txt left.txt",
+      "why": "-f takes the patterns from a file, and -xF compares whole literal lines. -v keeps the lines that are not in it. The files do not have to be sorted. grep exits with status 1 when it prints nothing."
+    }
+  ],
+  "shell.practice-wc-words-cache": [
+    {
+      "script": "awk '{words += NF} END {print words+0}' input.txt",
+      "why": "NF is the number of words on a line. One command does it, with no padding to remove."
+    }
+  ],
+  "shell.practice-tee-copy-cache": [
+    {
+      "script": "cp input.txt copy.txt",
+      "why": "cp is the direct way to copy a file. tee is useful when the data comes from a pipe and you also want to see it."
+    }
+  ],
+  "shell.practice-head-lines-editor": [
+    {
+      "script": "sed 2q input.txt",
+      "why": "sed prints each line as it reads it, and q stops after line 2."
+    }
+  ],
+  "shell.practice-cut-tabs-editor": [
+    {
+      "script": "awk -F'\\t' '{print $2}' input.tsv",
+      "why": "A tab as the separator keeps empty fields and spaces, the same as cut."
+    }
+  ],
+  "shell.practice-tr-ascii-editor": [
+    {
+      "script": "LC_ALL=C tr '[:lower:]' '[:upper:]' < input.txt",
+      "why": "The named classes say what you mean. In the C locale they cover only ASCII letters."
+    }
+  ],
+  "shell.practice-comm-sets-editor": [
+    {
+      "script": "grep -xFf right.txt left.txt",
+      "why": "-f takes the patterns from a file, and -xF compares whole literal lines. The files do not have to be sorted. grep exits with status 1 when it prints nothing."
+    }
+  ],
+  "shell.practice-wc-words-editor": [
+    {
+      "script": "awk '{words += NF} END {print words+0}' input.txt",
+      "why": "NF is the number of words on a line. One command does it, with no padding to remove."
+    }
+  ],
+  "shell.practice-tee-copy-editor": [
+    {
+      "script": "cp input.txt copy.txt",
+      "why": "cp is the direct way to copy a file. tee is useful when the data comes from a pipe and you also want to see it."
+    }
+  ],
+  "shell.practice-head-lines-deploy": [
+    {
+      "script": "sed 3q input.txt",
+      "why": "sed prints each line as it reads it, and q stops after line 3."
+    }
+  ],
+  "shell.practice-cut-tabs-deploy": [
+    {
+      "script": "awk -F'\\t' '{print $2}' input.tsv",
+      "why": "A tab as the separator keeps empty fields and spaces, the same as cut."
+    }
+  ],
+  "shell.practice-tr-ascii-deploy": [
+    {
+      "script": "LC_ALL=C tr '[:lower:]' '[:upper:]' < input.txt",
+      "why": "The named classes say what you mean. In the C locale they cover only ASCII letters."
+    }
+  ],
+  "shell.practice-comm-sets-deploy": [
+    {
+      "script": "grep -xFf right.txt left.txt",
+      "why": "-f takes the patterns from a file, and -xF compares whole literal lines. The files do not have to be sorted. grep exits with status 1 when it prints nothing."
+    }
+  ],
+  "shell.practice-wc-words-deploy": [
+    {
+      "script": "awk '{words += NF} END {print words+0}' input.txt",
+      "why": "NF is the number of words on a line. One command does it, with no padding to remove."
+    }
+  ],
+  "shell.practice-tee-copy-deploy": [
+    {
+      "script": "cp input.txt copy.txt",
+      "why": "cp is the direct way to copy a file. tee is useful when the data comes from a pipe and you also want to see it."
+    }
+  ],
+  "awk.practice-colon-field-release": [
+    {
+      "script": "cut -d: -f2 input.txt",
+      "why": "cut is made for a single-character separator and keeps empty fields. It prints a line without a colon unchanged, where awk prints an empty line."
+    }
+  ],
+  "awk.practice-record-number-release": [
+    {
+      "script": "grep -n '' input.txt",
+      "why": "The empty pattern matches every line, so grep -n numbers all of them in this same format."
+    }
+  ],
+  "awk.practice-numeric-threshold-release": [
+    {
+      "script": "awk '$2 >= 10' input.txt",
+      "why": "A pattern with no action prints the whole record."
+    }
+  ],
+  "awk.practice-group-counts-release": [
+    {
+      "script": "awk '{print $1}' input.txt | LC_ALL=C sort | uniq -c | awk '{print $2, $1}'",
+      "why": "The classic pipeline: sort so equal keys are adjacent, count them, then swap the columns."
+    }
+  ],
+  "awk.practice-min-max-release": [
+    {
+      "script": "sort -n input.txt | sed -n '1p;$p' | paste -s -d ' ' -",
+      "why": "After a numeric sort the first and last lines are the answer."
+    }
+  ],
+  "awk.practice-output-separator-release": [
+    {
+      "script": "awk '{print $2 \",\" $1}' input.txt",
+      "why": "For one separator, writing the comma between the fields is shorter than setting OFS."
+    }
+  ],
+  "awk.practice-inclusive-range-release": [
+    {
+      "script": "sed -n '/^BEGIN$/,/^END$/p' input.txt",
+      "why": "sed has the same range syntax. -n with p prints only the selected lines."
+    }
+  ],
+  "awk.practice-file-number-release": [
+    {
+      "script": "grep -n '' first.txt second.txt",
+      "why": "With more than one file, grep -n prints the name, the line number and the line. The empty pattern matches every line."
+    }
+  ],
+  "awk.practice-colon-field-queue": [
+    {
+      "script": "cut -d: -f2 input.txt",
+      "why": "cut is made for a single-character separator and keeps empty fields. It prints a line without a colon unchanged, where awk prints an empty line."
+    }
+  ],
+  "awk.practice-record-number-queue": [
+    {
+      "script": "grep -n '' input.txt",
+      "why": "The empty pattern matches every line, so grep -n numbers all of them in this same format."
+    }
+  ],
+  "awk.practice-numeric-threshold-queue": [
+    {
+      "script": "awk '$2 >= 50' input.txt",
+      "why": "A pattern with no action prints the whole record."
+    }
+  ],
+  "awk.practice-group-counts-queue": [
+    {
+      "script": "awk '{print $1}' input.txt | LC_ALL=C sort | uniq -c | awk '{print $2, $1}'",
+      "why": "The classic pipeline: sort so equal keys are adjacent, count them, then swap the columns."
+    }
+  ],
+  "awk.practice-min-max-queue": [
+    {
+      "script": "sort -n input.txt | sed -n '1p;$p' | paste -s -d ' ' -",
+      "why": "After a numeric sort the first and last lines are the answer."
+    }
+  ],
+  "awk.practice-output-separator-queue": [
+    {
+      "script": "awk '{print $2 \",\" $1}' input.txt",
+      "why": "For one separator, writing the comma between the fields is shorter than setting OFS."
+    }
+  ],
+  "awk.practice-inclusive-range-queue": [
+    {
+      "script": "sed -n '/^BEGIN$/,/^END$/p' input.txt",
+      "why": "sed has the same range syntax. -n with p prints only the selected lines."
+    }
+  ],
+  "awk.practice-file-number-queue": [
+    {
+      "script": "grep -n '' first.txt second.txt",
+      "why": "With more than one file, grep -n prints the name, the line number and the line. The empty pattern matches every line."
+    }
+  ],
+  "awk.practice-colon-field-cache": [
+    {
+      "script": "cut -d: -f2 input.txt",
+      "why": "cut is made for a single-character separator and keeps empty fields. It prints a line without a colon unchanged, where awk prints an empty line."
+    }
+  ],
+  "awk.practice-record-number-cache": [
+    {
+      "script": "grep -n '' input.txt",
+      "why": "The empty pattern matches every line, so grep -n numbers all of them in this same format."
+    }
+  ],
+  "awk.practice-numeric-threshold-cache": [
+    {
+      "script": "awk '$2 >= 3' input.txt",
+      "why": "A pattern with no action prints the whole record."
+    }
+  ],
+  "awk.practice-group-counts-cache": [
+    {
+      "script": "awk '{print $1}' input.txt | LC_ALL=C sort | uniq -c | awk '{print $2, $1}'",
+      "why": "The classic pipeline: sort so equal keys are adjacent, count them, then swap the columns."
+    }
+  ],
+  "awk.practice-min-max-cache": [
+    {
+      "script": "sort -n input.txt | sed -n '1p;$p' | paste -s -d ' ' -",
+      "why": "After a numeric sort the first and last lines are the answer."
+    }
+  ],
+  "awk.practice-output-separator-cache": [
+    {
+      "script": "awk '{print $2 \",\" $1}' input.txt",
+      "why": "For one separator, writing the comma between the fields is shorter than setting OFS."
+    }
+  ],
+  "awk.practice-inclusive-range-cache": [
+    {
+      "script": "sed -n '/^BEGIN$/,/^END$/p' input.txt",
+      "why": "sed has the same range syntax. -n with p prints only the selected lines."
+    }
+  ],
+  "awk.practice-file-number-cache": [
+    {
+      "script": "grep -n '' first.txt second.txt",
+      "why": "With more than one file, grep -n prints the name, the line number and the line. The empty pattern matches every line."
+    }
+  ],
+  "awk.practice-colon-field-editor": [
+    {
+      "script": "cut -d: -f2 input.txt",
+      "why": "cut is made for a single-character separator and keeps empty fields. It prints a line without a colon unchanged, where awk prints an empty line."
+    }
+  ],
+  "awk.practice-record-number-editor": [
+    {
+      "script": "grep -n '' input.txt",
+      "why": "The empty pattern matches every line, so grep -n numbers all of them in this same format."
+    }
+  ],
+  "awk.practice-numeric-threshold-editor": [
+    {
+      "script": "awk '$2 >= -1' input.txt",
+      "why": "A pattern with no action prints the whole record."
+    }
+  ],
+  "awk.practice-group-counts-editor": [
+    {
+      "script": "awk '{print $1}' input.txt | LC_ALL=C sort | uniq -c | awk '{print $2, $1}'",
+      "why": "The classic pipeline: sort so equal keys are adjacent, count them, then swap the columns."
+    }
+  ],
+  "awk.practice-min-max-editor": [
+    {
+      "script": "sort -n input.txt | sed -n '1p;$p' | paste -s -d ' ' -",
+      "why": "After a numeric sort the first and last lines are the answer."
+    }
+  ],
+  "awk.practice-output-separator-editor": [
+    {
+      "script": "awk '{print $2 \",\" $1}' input.txt",
+      "why": "For one separator, writing the comma between the fields is shorter than setting OFS."
+    }
+  ],
+  "awk.practice-inclusive-range-editor": [
+    {
+      "script": "sed -n '/^BEGIN$/,/^END$/p' input.txt",
+      "why": "sed has the same range syntax. -n with p prints only the selected lines."
+    }
+  ],
+  "awk.practice-file-number-editor": [
+    {
+      "script": "grep -n '' first.txt second.txt",
+      "why": "With more than one file, grep -n prints the name, the line number and the line. The empty pattern matches every line."
+    }
+  ],
+  "awk.practice-colon-field-deploy": [
+    {
+      "script": "cut -d: -f2 input.txt",
+      "why": "cut is made for a single-character separator and keeps empty fields. It prints a line without a colon unchanged, where awk prints an empty line."
+    }
+  ],
+  "awk.practice-record-number-deploy": [
+    {
+      "script": "grep -n '' input.txt",
+      "why": "The empty pattern matches every line, so grep -n numbers all of them in this same format."
+    }
+  ],
+  "awk.practice-numeric-threshold-deploy": [
+    {
+      "script": "awk '$2 >= 100' input.txt",
+      "why": "A pattern with no action prints the whole record."
+    }
+  ],
+  "awk.practice-group-counts-deploy": [
+    {
+      "script": "awk '{print $1}' input.txt | LC_ALL=C sort | uniq -c | awk '{print $2, $1}'",
+      "why": "The classic pipeline: sort so equal keys are adjacent, count them, then swap the columns."
+    }
+  ],
+  "awk.practice-min-max-deploy": [
+    {
+      "script": "sort -n input.txt | sed -n '1p;$p' | paste -s -d ' ' -",
+      "why": "After a numeric sort the first and last lines are the answer."
+    }
+  ],
+  "awk.practice-output-separator-deploy": [
+    {
+      "script": "awk '{print $2 \",\" $1}' input.txt",
+      "why": "For one separator, writing the comma between the fields is shorter than setting OFS."
+    }
+  ],
+  "awk.practice-inclusive-range-deploy": [
+    {
+      "script": "sed -n '/^BEGIN$/,/^END$/p' input.txt",
+      "why": "sed has the same range syntax. -n with p prints only the selected lines."
+    }
+  ],
+  "awk.practice-file-number-deploy": [
+    {
+      "script": "grep -n '' first.txt second.txt",
+      "why": "With more than one file, grep -n prints the name, the line number and the line. The empty pattern matches every line."
+    }
+  ],
+  "vi.change-word": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/3000/8080/<Enter>",
+          "does": "replace the number"
+        }
+      ],
+      "why": "One command with no cursor movement. It changes the first 3000 on every line, so use it when the number appears only where you want it."
+    }
+  ],
+  "vi.change-to-quote": [
+    {
+      "steps": [
+        {
+          "keys": "/Service<Enter>",
+          "does": "find the first word of the message"
+        },
+        {
+          "keys": "ct\"All systems normal<Esc>",
+          "does": "change up to the closing quote"
+        }
+      ],
+      "why": "Searching for the old text itself lands on the first character inside the quotes, so there is no extra step to the right."
+    }
+  ],
+  "vi.uncomment-line": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/# Port/Port/<Enter>",
+          "does": "replace the commented name with the plain one"
+        }
+      ],
+      "why": "The pattern includes the setting's name, so the other comments are safe and there are no characters to count."
+    }
+  ],
+  "vi.delete-lines": [
+    {
+      "steps": [
+        {
+          "keys": ":/debug/,/tty/d<Enter>",
+          "does": "delete from the debug line to the tty line"
+        }
+      ],
+      "why": "Naming the first and last line saves counting them, which helps with a long block."
+    }
+  ],
+  "vi.delete-range": [
+    {
+      "steps": [
+        {
+          "keys": "3G",
+          "does": "go to line 3"
+        },
+        {
+          "keys": "4dd",
+          "does": "delete four lines"
+        }
+      ],
+      "why": "A count works as well as a range once you are on the first line. Lines 3 to 6 are four lines, because both ends are included."
+    }
+  ],
+  "vi.delete-to-end-of-file": [
+    {
+      "steps": [
+        {
+          "keys": ":/--- old/,$d<Enter>",
+          "does": "delete from the marker to the last line"
+        }
+      ],
+      "why": "The range runs from the matching line to $, the last line, so you do not have to move there first."
+    }
+  ],
+  "vi.move-lines": [
+    {
+      "steps": [
+        {
+          "keys": "/try_files<Enter>",
+          "does": "go to the \"location /\" line"
+        },
+        {
+          "keys": "dd",
+          "does": "cut it"
+        },
+        {
+          "keys": "j",
+          "does": "go down to the /api line"
+        },
+        {
+          "keys": "p",
+          "does": "paste below it"
+        }
+      ],
+      "why": "Moving the one line down gives the same result as moving the two lines up, and there is less to cut."
+    }
+  ],
+  "vi.whole-word-by-hand": [
+    {
+      "steps": [
+        {
+          "keys": ":1s/cat/dog/<Enter>",
+          "does": "replace on the first line"
+        },
+        {
+          "keys": ":$s/cat/dog/<Enter>",
+          "does": "replace on the last line"
+        }
+      ],
+      "why": "A line number in front of s limits the change to that line, so the longer words on the other lines are never touched."
+    }
+  ],
+  "vi.fix-yaml-indent": [
+    {
+      "steps": [
+        {
+          "keys": ":9s/  //<Enter>",
+          "does": "remove the first two spaces on line 9"
+        }
+      ],
+      "why": "The error message gives the line number, and s without g replaces only the first match, which is the start of the indentation."
+    }
+  ],
+  "vi.overwrite-mode": [
+    {
+      "steps": [
+        {
+          "keys": "/0644<Enter>",
+          "does": "find the old mode"
+        },
+        {
+          "keys": "cw0600<Esc>",
+          "does": "change it"
+        }
+      ],
+      "why": "cw replaces the whole number, so you type the mode you want instead of working out which digits change."
+    }
+  ],
+  "vi.toggle-case": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/True/true/<Enter>",
+          "does": "fix every True"
+        },
+        {
+          "keys": ":%s/False/false/<Enter>",
+          "does": "fix every False"
+        }
+      ],
+      "why": "Two commands cover the whole file, however many values there are."
+    }
+  ],
+  "vi.delete-flag": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/--debug //<Enter>",
+          "does": "delete the flag and the space after it"
+        }
+      ],
+      "why": "The pattern includes the space after the flag, so single spaces remain."
+    }
+  ],
+  "vi.delete-to-mark": [
+    {
+      "steps": [
+        {
+          "keys": ":/# BEGIN/,/# END/d<Enter>",
+          "does": "delete from one marker line to the other"
+        }
+      ],
+      "why": "A range can use a search for each end, so one command replaces the mark and both movements."
+    }
+  ],
+  "vi.named-register": [
+    {
+      "steps": [
+        {
+          "keys": "G",
+          "does": "go to the good token line"
+        },
+        {
+          "keys": "yy",
+          "does": "copy it"
+        },
+        {
+          "keys": "/REPLACE<Enter>",
+          "does": "go to the placeholder; the search wraps around"
+        },
+        {
+          "keys": "P",
+          "does": "paste above it"
+        },
+        {
+          "keys": "j",
+          "does": "go down to the placeholder"
+        },
+        {
+          "keys": "2dd",
+          "does": "delete it and the obsolete line"
+        }
+      ],
+      "why": "Pasting before you delete means nothing overwrites the copy, so a plain yy is enough."
+    }
+  ],
+  "vi.read-file": [
+    {
+      "steps": [
+        {
+          "keys": ":2r limits.yaml<Enter>",
+          "does": "insert the file below line 2"
+        }
+      ],
+      "why": "A line number in front of r says which line to insert below, so the cursor can stay where it is."
+    }
+  ],
+  "vi.patch-deployment": [
+    {
+      "steps": [
+        {
+          "keys": ":%s/replicas: 1/replicas: 3/<Enter>",
+          "does": "set the replica count"
+        },
+        {
+          "keys": ":%s/1.4.2/1.5.0/<Enter>",
+          "does": "change the tag"
+        },
+        {
+          "keys": ":/command/d<Enter>",
+          "does": "delete the command line"
+        },
+        {
+          "keys": ":%s/debug/live/<Enter>",
+          "does": "change the mode"
+        }
+      ],
+      "why": "None of these commands depends on where the cursor is, so you can run them in any order. Include enough text in each pattern to match only one place."
+    }
+  ]
+}

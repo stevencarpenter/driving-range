@@ -559,7 +559,11 @@ func (s *Service) Reveal(id string) (string, error) {
 			return "", err
 		}
 	}
-	return "ONE WAY TO DO IT\n\n" + ch.Solution() + "\n\nWHY IT WORKS\n\n" + ch.Explanation, nil
+	var parts []string
+	for _, way := range ch.Ways() {
+		parts = append(parts, way.Heading, way.Answer, way.Why)
+	}
+	return strings.Join(parts, "\n\n"), nil
 }
 
 func (s *Service) SetExternalAssistance(id string, used bool) error {

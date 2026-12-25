@@ -38,7 +38,13 @@ func Load() (*Catalog, error) {
 	if data, err = content.ReadFile("data/walkthroughs.json"); err != nil {
 		return nil, err
 	}
-	return c, c.addWalkthroughs(data)
+	if err = c.addWalkthroughs(data); err != nil {
+		return nil, err
+	}
+	if data, err = content.ReadFile("data/alternatives.json"); err != nil {
+		return nil, err
+	}
+	return c, c.addAlternatives(data)
 }
 
 // addWalkthroughs attaches the keystroke answers for editor exercises. They
@@ -50,6 +56,35 @@ func (c *Catalog) addWalkthroughs(data []byte) error {
 	}
 	for i, ch := range c.Challenges {
 		c.Challenges[i].Walkthrough = steps[ch.ID]
+	}
+	return nil
+}
+
+// addAlternatives attaches further answers to the newest revision of each
+// exercise. An older revision can have a different goal, so it keeps only its
+// own reference. Like walkthroughs, these are not part of a released revision.
+func (c *Catalog) addAlternatives(data []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	var alternatives map[string][]model.Alternative
+	if err := dec.Decode(&alternatives); err != nil {
+		return fmt.Errorf("alternatives JSON: %w", err)
+	}
+	for id, alts := range alternatives {
+		latest, err := c.Find(id, 0)
+		if err != nil {
+			return fmt.Errorf("alternatives: %w", err)
+		}
+		if len(alts) < 1 || len(alts) > 2 {
+			return fmt.Errorf("alternatives for %q: need one or two", id)
+		}
+		for _, alt := range alts {
+			if strings.TrimSpace(alt.Why) == "" || latest.InEditor() != (len(alt.Steps) > 0) || latest.InEditor() == (strings.TrimSpace(alt.Script) != "") {
+				return fmt.Errorf("alternatives for %q: need a reason, and keys for an editor or a script for a shell", id)
+			}
+		}
+		i := slices.IndexFunc(c.Challenges, func(ch model.Challenge) bool { return ch.ID == id && ch.Revision == latest.Revision })
+		c.Challenges[i].Alternatives = alts
 	}
 	return nil
 }
