@@ -20,9 +20,10 @@ func (m Model) View() tea.View {
 	// Position the terminal cursor over the visible child pane. The offset is
 	// the rows the band occupies.
 	if m.workbench != nil && m.workbench.session != nil && m.confirm == "" && !m.workbench.outputOpen && !m.workbench.palette {
-		x, y, visible := m.workbench.session.Cursor()
-		if visible && m.height > 1 && x >= 0 && x < m.width && y >= 0 && y < m.workbench.paneHeight(m.height) {
-			v.Cursor = tea.NewCursor(x, y+m.workbench.bandRows())
+		c := m.workbench.session.Cursor()
+		if c != nil && m.height > 1 && c.X >= 0 && c.X < m.width && c.Y >= 0 && c.Y < m.workbench.paneHeight(m.height) {
+			c.Y += m.workbench.bandRows()
+			v.Cursor = c
 		}
 	}
 	return v

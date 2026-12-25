@@ -753,4 +753,33 @@ func TestWorkbenchCursorFollowsChildVisibility(t *testing.T) {
 	}
 }
 
+// Neovim shows insert mode with a bar and normal mode with a block. The host
+// terminal draws the cursor, so the child's choice has to reach it.
+func TestWorkbenchCursorFollowsChildShape(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	s, err := pane.Start(exec.CommandContext(ctx, "/bin/sh", "-c", "printf '\\033[6 qINSERT'; read line; printf '\\033[2 qNORMAL'; read line; printf '\\033[3 qREPLACE'; exec cat"), 80, 18, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cancel(); s.Wait(); s.Close() })
+	m := preparedModel(t, false)
+	m.workbench = newWorkbench(s, "g", "b")
+	for _, state := range []struct {
+		text  string
+		shape tea.CursorShape
+		blink bool
+	}{{"INSERT", tea.CursorBar, false}, {"NORMAL", tea.CursorBlock, false}, {"REPLACE", tea.CursorUnderline, true}} {
+		deadline := time.Now().Add(time.Second)
+		for !strings.Contains(s.Render(), state.text) && time.Now().Before(deadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		c := m.View().Cursor
+		if c == nil || c.Shape != state.shape || c.Blink != state.blink {
+			t.Fatalf("%s: host cursor %+v, want shape %v blink %t", state.text, c, state.shape, state.blink)
+		}
+		m, _ = press(m, "enter")
+	}
+}
+
 var errTest = errors.New("boom")

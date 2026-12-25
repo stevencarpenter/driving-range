@@ -163,10 +163,18 @@ func (s *Session) Resize(width, height int) error {
 // on the containing style rather than trusting the string's own dimensions.
 func (s *Session) Render() string { return s.emu.Render() }
 
-// Cursor reports the child's cursor position in cells and visibility.
-func (s *Session) Cursor() (int, int, bool) {
+// Cursor returns the child's cursor position in cells, shape and blinking, or
+// nil while the child hides it. Editors use the shape to show their mode.
+func (s *Session) Cursor() *tea.Cursor {
+	if !s.cursorVisible.Load() {
+		return nil
+	}
 	p := s.emu.CursorPosition()
-	return p.X, p.Y, s.cursorVisible.Load()
+	style, blink := s.emu.CursorStyle()
+	c := tea.NewCursor(p.X, p.Y)
+	// Both packages number the shapes block, underline, bar.
+	c.Shape, c.Blink = tea.CursorShape(style), blink
+	return c
 }
 
 // Wait blocks until the child exits and returns its error.
