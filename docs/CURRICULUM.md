@@ -4,7 +4,7 @@ The launch requirement is **at least 365 useful practice challenges across all t
 
 ## Current catalog
 
-The embedded catalog contains 600 unique exercises and 611 revision definitions. Vim/Neovim, search/regex, Bash/core CLI, and awk each have 100 exercises; the other eight tracks contain 200 total. Retained revisions preserve saved attempts and do not increase the exercise count. The 30 fixed preview assignments remain unchanged; a year-long schedule is not implemented or published. [LAUNCH_AUDIT.md](LAUNCH_AUDIT.md) records execution checkpoints and outstanding verification separately from authored counts.
+The embedded catalog contains 631 unique exercises and 642 revision definitions. Vim/Neovim, search/regex, Bash/core CLI, and awk each have 100 exercises; the other nine tracks contain 231 total. Retained revisions preserve saved attempts and do not increase the exercise count. The 30 fixed preview assignments remain unchanged; a year-long schedule is not implemented or published. [LAUNCH_AUDIT.md](LAUNCH_AUDIT.md) records execution checkpoints and outstanding verification separately from authored counts.
 
 Players provide editorial feedback as they practice. Human review of every exercise is not a launch or publication gate, and no completed bank-wide review or measured learning effectiveness is claimed.
 
@@ -15,6 +15,7 @@ These are the authored practice allocations; executable checkpoints are recorded
 | Track | Current drafts | Allocation | Coverage |
 | --- | ---: | ---: | --- |
 | Vim/Neovim | 100 | 100 | Forward/backward/word search, next matches, scoped word and range substitutions, first-per-line replacement, captures and global deletion; motions, text objects, registers, macros, visual edits and multiple files |
+| BusyBox vi | 31 | 31 | Editing configuration files with only what BusyBox `vi` has: search and `cw`, `ct`, counts, line ranges, marks, registers, dot repeat, substitution without word boundaries, indentation, and reading and writing other files |
 | Search/regex | 100 | 100 | Literal/regex matching, Unicode/ASCII classes, occurrences and per-file zero counts, CRLF, byte offsets, lookarounds/backreferences, capture reports, escaped fields, record/file conjunctions, hidden/ignore policy, binary/BOM/gzip input, query case policy, merged context, per-file limits, first runs, byte columns, NUL records, grapheme clusters, nested spans, quoted-span exclusion, traversal ceilings |
 | Bash/core CLI | 100 | 100 | head/tail/cut/paste/sort/uniq/tr/comm/join/wc/tee; quoting, expansions, arrays, streams, redirection, status, traps, process control and safe filename handling |
 | awk | 100 | 100 | Fields/separators, record and file-local numbering, field counts, filters, sums, grouped reports, stable record identity, signed extrema, running totals and ranges; joins and stateful streams |
@@ -26,7 +27,7 @@ These are the authored practice allocations; executable checkpoints are recorded
 | Python | 35 | 35 | JSON/CSV, text, collections, sorting, paths, validation and small standard-library reports |
 | zsh | 20 | 20 | Natural/unique/reversed arrays, inclusive ranges, associative presence, split/join flags, dynamic patterns, captures, function locals/options, autoload, pipeline statuses, ranked/recursive globs |
 | fzf | 10 | 10 | Exact/inverse/anchored queries, OR/AND grouping, padding semantics, literal accents, fuzzy input order, field scope, NUL framing, exit classification |
-| **Total** | **600** | **600** | |
+| **Total** | **631** | **631** | |
 
 Each track includes fundamental operations, repeated practice, combinations, and recovery tasks. Repeated objectives are intentional when they provide another useful practice opportunity. Vim exercises should revisit core motions and text objects across word lengths, punctuation, nesting, cursor locations, and editing contexts to build fluency. State the practiced operation and provide a clear result contract; do not invent a new concept merely to justify another exercise.
 

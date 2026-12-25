@@ -17,7 +17,7 @@ case "$shard" in
         ;;
     base) tracks='' ;;
     vim|search|shell|awk) tracks=$shard ;;
-    ancillary) tracks='sed|fd|find|python|zsh|fzf|git|jj' ;;
+    ancillary) tracks='sed|fd|find|python|zsh|fzf|git|jj|vi' ;;
     *) printf 'Unknown runtime shard: %s\n' "$shard" >&2; exit 2 ;;
 esac
 printf '\n=== %s: %s ===\n' "$mode" "$shard"

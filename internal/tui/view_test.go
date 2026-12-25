@@ -114,12 +114,12 @@ func TestExercisePrioritizesActionAndInstructions(t *testing.T) {
 	m.records = []model.Progress{{Attempt: model.Attempt{ID: "attempt", ExerciseID: "shell.task-00", Revision: 1, Status: "active"}}}
 	m.openChallenge(m.service.Catalog.Challenges[0], nil, today)
 	view := m.render()
-	for _, text := range []string{"[Enter] Start / resume", "GOAL", "BRIEF", "Change the requested configuration value.", "Esc back"} {
+	for _, text := range []string{"[Enter] Start / resume", "GOAL", "NOTES", "Change the requested configuration value.", "Esc back"} {
 		if !strings.Contains(view, text) {
 			t.Fatalf("missing %q from initial 80x24 exercise view:\n%s", text, view)
 		}
 	}
-	if strings.Index(m.exerciseView(), "BRIEF") > strings.Index(m.exerciseView(), "ATTEMPT") {
+	if strings.Index(m.exerciseView(), "NOTES") > strings.Index(m.exerciseView(), "YOUR ATTEMPT") {
 		t.Fatal("attempt bookkeeping precedes instructions")
 	}
 }
@@ -242,8 +242,8 @@ func TestNestedStyleRestoresContainingSurface(t *testing.T) {
 
 func TestTodayShowsAllTracksAndSelectedNameAt80Columns(t *testing.T) {
 	m := testModel(t)
-	tracks := []string{"awk", "fd", "find", "fzf", "git", "jj", "python", "search", "sed", "shell", "vim", "zsh"}
-	m.service.Catalog.Challenges = m.service.Catalog.Challenges[:12]
+	tracks := []string{"awk", "fd", "find", "fzf", "git", "jj", "python", "search", "sed", "shell", "vi", "vim", "zsh"}
+	m.service.Catalog.Challenges = m.service.Catalog.Challenges[:13]
 	for i, track := range tracks {
 		c := &m.service.Catalog.Challenges[i]
 		c.Track, c.ID = track, track+".first"
@@ -257,7 +257,7 @@ func TestTodayShowsAllTracksAndSelectedNameAt80Columns(t *testing.T) {
 			t.Fatalf("track %s is hidden at 80x24:\n%s", track, view)
 		}
 	}
-	for _, heading := range []string{"0/12 done", "STATE", "LVL", "HNT", "MIN", "SOLVED"} {
+	for _, heading := range []string{"0/13 done", "STATE", "LVL", "HNT", "MIN", "SOLVED"} {
 		if !strings.Contains(view, heading) {
 			t.Fatalf("missing daily progress %q", heading)
 		}
@@ -268,7 +268,7 @@ func TestTodayShowsAllTracksAndSelectedNameAt80Columns(t *testing.T) {
 	if !strings.Contains(strings.Join(strings.Fields(view), " "), "preserving unrelated values") {
 		t.Fatal("selected name is not available in full")
 	}
-	for range 11 {
+	for range 12 {
 		m, _ = press(m, "j")
 	}
 	if !strings.Contains(m.render(), "> zsh") {
@@ -391,7 +391,52 @@ func TestLibraryPreservesAbandonedStateAfterFailedCheck(t *testing.T) {
 		t.Fatalf("abandoned attempt lost its state:\n%s", view)
 	}
 	m, _ = press(m, "enter")
-	if !strings.Contains(m.exerciseView(), "[r] New attempt") {
+	if !strings.Contains(m.exerciseView(), "[Enter] New attempt") {
 		t.Fatal("abandoned attempt did not offer a new retry")
+	}
+}
+
+func TestSolvedExerciseExplainsTheAnswerInsteadOfTheTask(t *testing.T) {
+	m := testModel(t)
+	c := &m.service.Catalog.Challenges[0]
+	c.Explanation = "Because it does."
+	c.ReferenceSolution = "nvim --headless file"
+	c.Walkthrough = []model.Step{{Keys: "2dd", Does: "cut both lines"}}
+	m.records = []model.Progress{{Attempt: model.Attempt{ID: "attempt", ExerciseID: c.ID, Revision: 1, Status: "solved"}, DurationMS: 183000, Checks: 5}}
+	m.openChallenge(*c, nil, today)
+	view := m.exerciseView()
+	for _, want := range []string{"ONE WAY TO DO IT", "2dd", "cut both lines", ":w<Enter>", "WHY IT WORKS", "Because it does.", "Solved in 3m3s, 5 checks, no help used."} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("missing %q:\n%s", want, view)
+		}
+	}
+	for _, stale := range []string{"--headless", "TARGET", "NOTES", c.Instruction(), "[v]"} {
+		if strings.Contains(view, stale) {
+			t.Fatalf("solved exercise still shows %q:\n%s", stale, view)
+		}
+	}
+}
+
+func TestShowingTheSolutionScrollsToIt(t *testing.T) {
+	m := testModel(t)
+	m.width, m.height = 80, 24
+	c := &m.service.Catalog.Challenges[0]
+	c.Walkthrough = []model.Step{{Keys: "2dd", Does: "cut both lines"}}
+	m.openChallenge(*c, nil, today)
+	m.attemptID = "attempt"
+	if strings.Contains(m.render(), "2dd") {
+		t.Fatal("solution shown before it was requested")
+	}
+	records := []model.Progress{{Attempt: model.Attempt{ID: "attempt", ExerciseID: c.ID, Revision: 1, Status: "active", SolutionRevealed: true}}}
+	updated, _ := m.Update(operationMsg{id: "attempt", revealed: true})
+	updated, _ = updated.(Model).Update(loadedMsg{records: records})
+	if view := updated.(Model).render(); !strings.Contains(view, solutionHeading) || !strings.Contains(view, "2dd") {
+		t.Fatalf("solution is off screen after revealing it:\n%s", view)
+	}
+	m = updated.(Model)
+	m.offset = 0
+	m, _ = press(m, "v")
+	if view := m.render(); m.confirm != "" || !strings.Contains(view, "2dd") {
+		t.Fatalf("v did not return to the visible solution:\n%s", view)
 	}
 }

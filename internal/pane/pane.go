@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -179,6 +181,17 @@ func (s *Session) Wait() error {
 		}
 	})
 	return s.waitErr
+}
+
+// hangupGrace bounds how long a child may ignore Hangup before it is killed.
+const hangupGrace = 2 * time.Second
+
+// Hangup ends the child the way closing its terminal window would. Interactive
+// shells ignore SIGTERM, and killing an editor outright strands its swap file.
+func (s *Session) Hangup() {
+	s.cmd.Process.Signal(syscall.SIGHUP)
+	// Killing a process that has already been waited for is a no-op.
+	time.AfterFunc(hangupGrace, func() { s.cmd.Process.Kill() })
 }
 
 // Close releases the pseudo-terminal and stops a child that is still running.

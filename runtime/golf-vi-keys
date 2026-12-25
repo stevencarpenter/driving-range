@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Type keys into BusyBox vi on a terminal, then save and quit.
+
+Usage: golf-vi-keys FILE KEYS, with Enter and Esc written as <Enter> and <Esc>.
+Reference audits use this because BusyBox vi reads a burst of input as one key.
+"""
+
+import os
+import pty
+import re
+import select
+import sys
+import time
+
+path, keys = sys.argv[1:]
+pid, terminal = pty.fork()
+if pid == 0:
+    os.execvp("vi", ["vi", path])
+
+
+def drain(seconds):
+    """Discard screen output, because a full terminal buffer blocks vi."""
+    deadline = time.monotonic() + seconds
+    while (left := deadline - time.monotonic()) > 0:
+        if select.select([terminal], [], [], left)[0]:
+            try:
+                os.read(terminal, 65536)
+            except OSError:  # Linux reports the closed terminal this way.
+                return
+
+
+drain(0.3)
+for key in re.findall(r"<Enter>|<Esc>|.", keys + "<Esc>:wq<Enter>"):
+    os.write(terminal, {"<Enter>": b"\r", "<Esc>": b"\x1b"}.get(key, key.encode()))
+    # vi waits after Esc to see whether an arrow key sequence follows.
+    drain(0.15 if key == "<Esc>" else 0.03)
+drain(0.3)
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))

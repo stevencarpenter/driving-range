@@ -15,6 +15,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/stevencarpenter/driving-range/internal/catalog"
 	"github.com/stevencarpenter/driving-range/internal/model"
 	"github.com/stevencarpenter/driving-range/internal/pane"
 )
@@ -290,11 +291,11 @@ func TestIntegrationChildExitIsNotInfrastructure(t *testing.T) {
 			t.Fatalf("child exit %d: %+v %v", code, result, err)
 		}
 	}
-	out, code, err := r.fixtureCommand(ctx, a, model.Fixture{Files: map[string]string{}}, nil, []string{"bash", "-c", "exit 127"})
+	out, _, code, err := r.fixtureCommand(ctx, a, model.Fixture{Files: map[string]string{}}, nil, []string{"bash", "-c", "exit 127"})
 	if err != nil || code != 127 || out != "" {
 		t.Fatalf("validator child status: %d %q %v", code, out, err)
 	}
-	if _, _, err = r.fixtureCommand(ctx, a, model.Fixture{Files: map[string]string{}}, nil, []string{"golf-missing-interpreter"}); err == nil {
+	if _, _, _, err = r.fixtureCommand(ctx, a, model.Fixture{Files: map[string]string{}}, nil, []string{"golf-missing-interpreter"}); err == nil {
 		t.Fatal("missing interpreter classified as candidate failure")
 	}
 }
@@ -469,6 +470,67 @@ func TestIntegrationDockerSessionRunsUnderAPseudoTerminal(t *testing.T) {
 	}
 	if out := waitFor("30 100", 30*time.Second); !strings.Contains(out, "30 100") {
 		t.Errorf("resize did not reach the container:\n%s", out)
+	}
+}
+
+// BusyBox vi runs in the container even though other practice is native. Golf
+// ends it after a pass by stopping the Docker client, which must not turn a
+// finished exercise into a failed session.
+func TestIntegrationViPracticeRunsInTheContainer(t *testing.T) {
+	isolated, a := integrationRunner(t)
+	root := t.TempDir()
+	r := NewNative(isolated.image, root)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := cat.Find("vi.change-word", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := r.Prepare(ctx, c, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Finish(nil)
+	p, err := pane.Start(s.Command(), 80, 24, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	for deadline := time.Now().Add(30 * time.Second); !strings.Contains(ansi.Strip(p.Render()), "PORT=3000"); time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("vi did not open the file:\n%s", ansi.Strip(p.Render()))
+		}
+	}
+	// vi reads a burst of input as one key, so type like a person.
+	for _, key := range "/3000\rcw8080\x1b:w\r" {
+		switch key {
+		case '\r':
+			p.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+		case '\x1b':
+			p.SendKey(tea.KeyPressMsg{Code: tea.KeyEscape})
+		default:
+			p.SendKey(tea.KeyPressMsg{Code: key, Text: string(key)})
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	if result, err := r.CheckNow(ctx, c, a); err != nil || result.Outcome != "pass" {
+		t.Fatalf("live check: %v %+v\n%s", err, result, ansi.Strip(p.Render()))
+	}
+	p.Hangup()
+	p.Wait()
+	s.Stopped()
+	if result := s.Finish(nil); result.Error != "" || result.Interrupted {
+		t.Fatalf("requested finish was recorded as a failure: %+v", result)
+	}
+	if result, err := r.Check(ctx, c, a); err != nil || result.Outcome != "pass" {
+		t.Fatalf("final check: %v %+v", err, result)
+	}
+	if entries, err := os.ReadDir(root); err != nil || len(entries) != 0 {
+		t.Fatalf("vi practice wrote files on the host: %v %v", entries, err)
 	}
 }
 

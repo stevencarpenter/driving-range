@@ -10,7 +10,7 @@ Short practical exercises for developers who want better command-line fluency. U
 
 ## Confirmed scope
 
-The local product includes 600 exercises across 12 tracks, native practice, isolated checks, and durable history. Only the ten-day September 2026 preview has published daily assignments. A year-long mixed-tool schedule remains a [release requirement](docs/CURRICULUM.md), not shipped behavior. [PRODUCT_PLAN.md](PRODUCT_PLAN.md) records the historical proposal.
+The local product includes 631 exercises across 13 tracks, native practice, isolated checks, and durable history. Only the ten-day September 2026 preview has published daily assignments. A year-long mixed-tool schedule remains a [release requirement](docs/CURRICULUM.md), not shipped behavior. [PRODUCT_PLAN.md](PRODUCT_PLAN.md) records the historical proposal.
 
 Do not claim market validation, payment demand, completed human editorial review, or measured learning effectiveness.
 

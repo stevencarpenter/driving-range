@@ -80,3 +80,22 @@ func TestLaterHistoryFailureRetainsLoadedProgress(t *testing.T) {
 		t.Fatal("later refresh error discarded the last loaded assignment")
 	}
 }
+
+func TestPlayShowsTheExerciseBeforeStartingIt(t *testing.T) {
+	m := testModel(t)
+	c := m.service.Catalog.Challenges[0]
+	m.open(Start{Challenge: c, Origin: "your next unsolved exercise"}, nil)
+	view := m.render()
+	for _, want := range []string{"next unsolved", "GOAL", c.Objective, "Enter start"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("opening screen is missing %q:\n%s", want, view)
+		}
+	}
+	if m.busy || m.workbench != nil || m.attemptID != "" {
+		t.Fatal("play started the exercise before the player read it")
+	}
+	m, cmd := press(m, "enter")
+	if cmd == nil || !m.busy {
+		t.Fatal("Enter did not start the exercise")
+	}
+}

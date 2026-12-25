@@ -6,8 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 	"unicode"
 
@@ -50,11 +53,13 @@ type Model struct {
 	confirm          string
 	busy             bool
 	historyLoaded    bool
+	findSolution     bool
 	status, notice   string
 	errorText        string
 	challenge        *model.Challenge
 	assignment       *model.Assignment
 	attemptID        string
+	origin           string
 	records          []model.Progress
 	checks           []model.CheckEvent
 	sessions         []model.Session
@@ -78,7 +83,15 @@ type operationMsg struct {
 	err       error
 	workbench *workbench
 	finished  bool
+	// outcome is set when the operation was a check.
+	outcome string
+	// revealed is set when the operation showed the solution.
+	revealed bool
 }
+
+// setupMsg reports the runtime build started from the confirmation prompt.
+type setupMsg struct{ err error }
+
 type preparedMsg struct {
 	play *app.Play
 	id   string
@@ -118,13 +131,54 @@ func New(s *app.Service) Model {
 	return m
 }
 
-func Run(s *app.Service) (err error) {
+// Start names the exercise golf play opens. The player reads it and presses
+// Enter; an editor that covers the brief must never be the first thing shown.
+type Start struct {
+	Challenge  model.Challenge
+	Assignment *model.Assignment
+	// AttemptID resumes saved work. Empty means Enter creates an attempt.
+	AttemptID string
+	// Origin says why this exercise was chosen.
+	Origin string
+}
+
+func Run(s *app.Service) error { return run(s, New(s)) }
+
+// RunExercise opens the terminal UI on one exercise instead of Today.
+func RunExercise(s *app.Service, start Start) error {
+	records, err := s.Store.Progress()
+	if err != nil {
+		return err
+	}
+	m := New(s)
+	m.open(start, records)
+	return run(s, m)
+}
+
+func (m *Model) open(start Start, records []model.Progress) {
+	m.records, m.historyLoaded = records, true
+	m.openChallenge(start.Challenge, start.Assignment, today)
+	m.attemptID, m.origin = start.AttemptID, start.Origin
+}
+
+func run(s *app.Service, m Model) (err error) {
 	// The trigger shims only make sense when an emulator is listening.
 	s.Runner.SetWorkbench(!s.Config.Classic)
-	m := New(s)
 	defer func() { err = errors.Join(err, m.lifecycle.shutdown()) }()
 	p := tea.NewProgram(m)
 	m.lifecycle.attach(p)
+	// Bubble Tea handles SIGINT and SIGTERM. Closing the terminal window sends
+	// SIGHUP, which would otherwise end golf before it stops a container.
+	hangup, done := make(chan os.Signal, 1), make(chan struct{})
+	signal.Notify(hangup, syscall.SIGHUP)
+	defer func() { signal.Stop(hangup); close(done) }()
+	go func() {
+		select {
+		case <-hangup:
+			p.Quit()
+		case <-done:
+		}
+	}()
 	_, err = p.Run()
 	return err
 }
@@ -184,12 +238,24 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.errorText = ""
 			}
 			m.historyLoaded = true
+			if m.findSolution {
+				// The solution appears once the saved reveal is loaded.
+				m.findSolution = false
+				m.scrollToSolution()
+			}
 		}
 		m.clampSelection()
 		return m, nil
 	case preparedMsg:
 		if msg.id != "" {
 			m.attemptID = msg.id
+		}
+		if errors.Is(msg.err, app.ErrRuntimeMissing) {
+			m.busy = false
+			m.status, m.notice = "", ""
+			m.offset = 0
+			m.confirm = "setup"
+			return m, nil
 		}
 		if msg.err != nil {
 			m.busy = false
@@ -211,7 +277,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return classic()
 		}
 		life := m.lifecycle
-		w := newWorkbench(nil, m.challenge.Objective, m.challenge.Brief)
+		w := challengeWorkbench(*m.challenge)
 		session, err := pane.Start(play.Command(), m.width, max(1, m.height-5), func(action string) { life.send(paneTriggerMsg{action: action, workbench: w}) })
 		if err != nil {
 			// No pseudo-terminal available. Say why, then fall back rather than
@@ -227,6 +293,14 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case exitedMsg:
 		waiting := m.workbench != nil && m.busy
 		if m.workbench != nil {
+			if m.workbench.finishing {
+				// Golf ended the child at the player's request, so its
+				// hangup status is a normal exit rather than an interruption.
+				msg.err = nil
+				if msg.play != nil {
+					msg.play.Session.Stopped()
+				}
+			}
 			m.workbench.session.Close()
 			m.workbench = nil
 			m.confirm = ""
@@ -244,6 +318,15 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.lifecycle.finished(err)
 			return operationMsg{text: formatCheck(result), err: err, finished: true}
 		})
+	case setupMsg:
+		m.busy = false
+		m.status = ""
+		if msg.err != nil {
+			m.offset = 0
+			m.errorText = "Build the checker runtime: " + msg.err.Error() + "\nRun golf setup in a shell to see the full output."
+			return m, nil
+		}
+		return m.launch(false)
 	case operationMsg:
 		if msg.workbench != nil && msg.workbench != m.workbench {
 			if m.pendingExit != nil {
@@ -263,7 +346,11 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.workbench != nil {
 			// The workbench owns the screen, including its result panel.
-			m.workbench.result(msg.text, msg.err)
+			if msg.outcome != "" {
+				m.workbench.checked(msg.outcome, msg.text, msg.err)
+			} else {
+				m.workbench.result(msg.text, msg.err)
+			}
 			return m, m.refresh()
 		}
 		if msg.err != nil {
@@ -274,6 +361,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.errorText = ""
 			m.notice = msg.text
 			m.offset = 0
+			m.findSolution = msg.revealed
 		}
 		return m, m.refresh()
 	case detailMsg:
@@ -319,6 +407,9 @@ func (m Model) key(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		action := m.confirm
 		m.confirm = ""
+		if action == "setup" {
+			return m.buildRuntime()
+		}
 		return m.perform(action)
 	}
 	// While an exercise runs, the child owns every key except the one the
@@ -560,20 +651,27 @@ func (m Model) key(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case exercise:
 		switch k {
 		case "enter", "s":
+			// Enter always takes the highlighted action for the attempt's state.
+			if a := m.currentAttempt(); a != nil && a.Status == "solved" {
+				return m.openNext(), nil
+			} else if a != nil && a.Status == "abandoned" {
+				return m.launch(true)
+			}
 			return m.launch(false)
 		case "n":
 			if a := m.currentAttempt(); a != nil && a.Status == "solved" {
-				if next := m.nextChallenge(); next != nil {
-					m.openChallenge(*next, nil, m.returnTo)
-				} else {
-					m.notice = "Every exercise in this track is solved."
-				}
+				return m.openNext(), nil
 			}
 		case "c":
 			return m.perform("check")
 		case "h":
 			return m.perform("hint")
 		case "v":
+			if a := m.currentAttempt(); a != nil && (a.Status == "solved" || a.SolutionRevealed) {
+				m.notice, m.errorText = "", ""
+				m.scrollToSolution()
+				return m, nil
+			}
 			m.confirm = "reveal"
 		case "r":
 			return m.launch(true)
@@ -673,7 +771,7 @@ func (m *Model) openChallenge(c model.Challenge, a *model.Assignment, from scree
 	m.offset = 0
 	m.notice = ""
 	m.errorText = ""
-	m.attemptID = ""
+	m.attemptID, m.origin = "", ""
 	for _, r := range m.records {
 		if r.Attempt.ExerciseID == c.ID && r.Attempt.Revision == c.Revision && (a == nil && r.Attempt.AssignmentDate == "" || a != nil && r.Attempt.MatchesAssignment(*a)) {
 			if m.attemptID == "" || a != nil && r.Attempt.Status == "solved" {
@@ -782,6 +880,29 @@ func (m Model) listNavigating() bool {
 	return m.historyLoaded && (m.screen == today || m.screen == practice || m.screen == progress) && m.notice == "" && m.errorText == ""
 }
 
+func (m Model) openNext() Model {
+	if next := m.nextChallenge(); next != nil {
+		m.openChallenge(*next, nil, m.returnTo)
+	} else {
+		m.notice = "Every exercise in this track is solved."
+	}
+	return m
+}
+
+// buildRuntime hands the terminal to golf setup, then starts the exercise that
+// needed it. The build output matters when it fails, so it is not hidden.
+func (m Model) buildRuntime() (tea.Model, tea.Cmd) {
+	executable, err := os.Executable()
+	if err != nil {
+		m.errorText = "Locate golf: " + err.Error()
+		return m, nil
+	}
+	m.busy = true
+	m.status = "Building the checker runtime..."
+	cmd := exec.CommandContext(m.lifecycle.ctx, executable, "--state-dir", m.service.StateDir, "setup")
+	return m, tea.ExecProcess(cmd, func(err error) tea.Msg { return setupMsg{err} })
+}
+
 func (m Model) launch(retry bool) (tea.Model, tea.Cmd) {
 	if m.challenge == nil {
 		return m, nil
@@ -792,7 +913,7 @@ func (m Model) launch(retry bool) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	m.busy = true
-	m.errorText = ""
+	m.errorText, m.origin = "", ""
 	m.status = "Preparing isolated workspace..."
 	s, id, c, assignment := m.service, m.attemptID, *m.challenge, m.assignment
 	return m, m.lifecycle.command(func() tea.Msg {
@@ -840,7 +961,7 @@ func (m Model) perform(action string) (tea.Model, tea.Cmd) {
 		assisted = a.ExternalAssistance
 	}
 	if action == "assistance" && assisted {
-		m.notice = "External assistance remains recorded for this attempt."
+		m.notice = "Outside help is already recorded for this attempt."
 		m.errorText = ""
 		m.offset = 0
 		return m, nil
@@ -850,7 +971,7 @@ func (m Model) perform(action string) (tea.Model, tea.Cmd) {
 	m.errorText = ""
 	return m, m.lifecycle.command(func() tea.Msg {
 		var err error
-		var text string
+		var text, outcome string
 		if (action == "hint" || action == "reveal" || action == "assistance") && id == "" {
 			a, e := s.NewAttempt(m.lifecycle.ctx, challengeID, assignment, "")
 			if e != nil {
@@ -867,16 +988,24 @@ func (m Model) perform(action string) (tea.Model, tea.Cmd) {
 			var result model.CheckResult
 			result, err = s.CheckNow(m.lifecycle.ctx, id)
 			text = formatCheck(result)
+			outcome = "error"
+			if err == nil {
+				outcome = result.Outcome
+			}
 		case "hint":
 			text, err = s.Hint(id)
 		case "reveal":
 			text, err = s.Reveal(id)
+			if w == nil {
+				// The exercise screen shows the solution itself.
+				text = ""
+			}
 		case "abandon":
 			err = s.Abandon(id)
-			text = "Attempt abandoned. Its history is preserved. Press r to start a new attempt."
+			text = "Attempt abandoned. It stays in your history."
 		case "assistance":
 			err = s.SetExternalAssistance(id, true)
-			text = "External assistance recorded for this attempt."
+			text = "Recorded that you used outside help on this attempt."
 		case "share":
 			text, err = s.Share(id)
 		case "export-json", "export-csv":
@@ -891,7 +1020,7 @@ func (m Model) perform(action string) (tea.Model, tea.Cmd) {
 		if err != nil {
 			err = fmt.Errorf("%s: %w. Result was not confirmed saved; retry after resolving this error", action, err)
 		}
-		return operationMsg{text: text, id: id, err: err, workbench: w}
+		return operationMsg{text: text, id: id, err: err, workbench: w, outcome: outcome, revealed: action == "reveal"}
 	})
 }
 
@@ -933,7 +1062,7 @@ func (m *Model) loadDetail(a model.Attempt) tea.Cmd {
 }
 
 func formatCheck(r model.CheckResult) string {
-	return strings.Join(append([]string{strings.ToUpper(r.Outcome) + ": " + r.Summary}, r.Details...), "\n")
+	return strings.Join(append([]string{strings.ToUpper(r.Outcome) + ": " + r.Summary}, r.Details...), "\n\n")
 }
 
 // clean prevents challenge text or validator output from controlling the terminal.
