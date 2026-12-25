@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 type Challenge struct {
 	ID                string    `json:"id"`
@@ -25,6 +28,17 @@ type Challenge struct {
 	SubmissionArgv    []string  `json:"submission_argv,omitempty"`
 	Validator         Validator `json:"validator"`
 	Fixtures          []Fixture `json:"fixtures"`
+	// Walkthrough is teaching text kept outside the immutable definition.
+	Walkthrough []Step `json:"-"`
+}
+
+// Editor values name what hosts an exercise. EditorVi is BusyBox vi, which runs
+// in the checker image because few hosts have it.
+const EditorVi = "vi"
+
+// InEditor reports that the exercise opens a file in an editor, not a shell.
+func (c Challenge) InEditor() bool {
+	return slices.Contains([]string{"nvim", "vim", EditorVi}, c.Editor)
 }
 
 type Fixture struct {

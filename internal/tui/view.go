@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/stevencarpenter/driving-range/internal/model"
 )
 
 func (m Model) contentLines() []string {
@@ -24,8 +26,11 @@ func (m Model) contentLines() []string {
 	}
 	if m.confirm != "" {
 		prompt := "Reveal the reference solution? This records assistance."
+		if m.confirm == "setup" {
+			prompt = "The checker runtime is missing or out of date. Build it now?\nThis is needed once. It downloads Debian packages through Docker, then starts your exercise."
+		}
 		if m.confirm == "abandon" {
-			prompt = "Abandon this attempt? History stays saved; resume will be disabled."
+			prompt = "Abandon this attempt? It stays in your history, but you cannot resume it."
 		}
 		body = m.section("CONFIRM ACTION") + "\n\n" + paint(styles.warning, prompt) + "\n\n" + m.primary("[y] Confirm") + "   " + paint(styles.text, "[n / Esc] Cancel")
 	}
@@ -44,6 +49,23 @@ func (m Model) contentLines() []string {
 		body = strings.Join(lines, "\n")
 	}
 	return strings.Split(ansi.Wrap(body, m.contentWidth(), ""), "\n")
+}
+
+const solutionHeading = "ONE WAY TO DO IT"
+
+// scrollToSolution puts the solution at the top of the page, because it is
+// below the visible part on a small terminal.
+func (m *Model) scrollToSolution() {
+	if m.screen != exercise {
+		return
+	}
+	for i, line := range m.contentLines() {
+		if strings.HasPrefix(ansi.Strip(line), solutionHeading) {
+			m.offset = 0
+			m.scroll(i)
+			return
+		}
+	}
 }
 
 func (m *Model) scroll(delta int) {
@@ -112,8 +134,8 @@ func (m Model) todayView() string {
 			done++
 		}
 	}
-	lines := []string{paint(styles.title, fmt.Sprintf("TODAY  %d/%d done", done, len(rows))) + paint(styles.muted, "  "+m.now().UTC().Format("2006-01-02")+" UTC"),
-		m.dailyRow("TRACK", "EXERCISE", "STATE", "LVL", "HNT", "MIN", "SOLVED", false, true)}
+	// The count shares the heading row, so every track fits at 80x24.
+	lines := []string{m.dailyRow("TRACK", fmt.Sprintf("TODAY  %d/%d done", done, len(rows)), "STATE", "LVL", "HNT", "MIN", "SOLVED", false, true)}
 	for i, row := range rows {
 		title, difficulty, hints, minutes := "Track complete", "-", "-", "-"
 		if row.challenge != nil {
@@ -180,53 +202,91 @@ func (m Model) exerciseView() string {
 	c := m.challenge
 	label := "PRACTICE"
 	if m.assignment != nil {
-		label = "DAILY / " + m.assignment.Date + " UTC (assignment fixed for this attempt)"
+		label = "DAILY / " + m.assignment.Date + " UTC"
 	}
 	a := m.currentAttempt()
 	if a != nil && a.AssignmentDate != "" {
-		label = "DAILY / " + a.AssignmentDate + " UTC (assignment fixed for this attempt)"
+		label = "DAILY / " + a.AssignmentDate + " UTC"
 	}
-	lines := []string{paint(styles.title, c.Title), m.goal(c.Objective), paint(styles.muted, label+" / "+c.Track), ""}
-	if a != nil && a.Status == "solved" {
-		lines = append(lines, m.primary("[n] Next incomplete")+"   "+paint(styles.text, "[r] New attempt   [p] Saved result   [v] Explanation"))
-	} else if a != nil && a.Status == "abandoned" {
-		lines = append(lines, m.primary("[r] New attempt")+"   "+paint(styles.text, "[p] Saved result   [v] Explanation"))
-	} else {
-		lines = append(lines, m.primary("[Enter] Start / resume")+"   "+paint(styles.text, "[c] Check   [h] Hint"),
-			paint(styles.muted, "[v] Reveal solution   [x] Mark external assistance   [a] Abandon"))
+	label += " / " + c.Track
+	if m.origin != "" {
+		label += " / " + m.origin
 	}
-	// The goal is already displayed above; omit an identical opening paragraph.
-	brief := strings.TrimPrefix(c.Brief, c.Objective+"\n\n")
-	lines = append(lines, "", m.section("BRIEF"), paint(styles.text, brief), "", m.section("EXERCISE DETAILS"),
-		paint(styles.muted, fmt.Sprintf("%s revision %d | %s | %d minutes", c.ID, c.Revision, c.Profile, c.Minutes)))
-	if a != nil {
-		lines = append(lines, "", m.section("ATTEMPT"), paint(styles.text, "Status: "+a.Status),
-			paint(styles.muted, fmt.Sprintf("Hints: %d | solution revealed: %t | external assistance: %t", a.HintLevel, a.SolutionRevealed, a.ExternalAssistance)))
-		for _, r := range m.records {
-			if r.Attempt.ID == a.ID {
-				lines = append(lines, paint(styles.text, "Elapsed exercise time: "+duration(r)+fmt.Sprintf(" | checks: %d", r.Checks)))
-				break
-			}
-		}
-		lines = append(lines, paint(styles.muted, "Attempt: "+a.ID))
+	finished := a != nil && (a.Status == "solved" || a.Status == "abandoned")
+	lines := []string{paint(styles.title, c.Title), m.goal(c.Objective)}
+	if !finished {
+		lines = append(lines, paint(styles.text, c.Instruction()))
 	}
-	lines = append(lines, "", m.section("SUCCESS CONDITIONS"),
-		paint(styles.text, "Validator: "+c.Validator.Kind+" | version: "+c.Validator.Version),
-		paint(styles.text, "Tools: "+strings.Join(c.Tools, ", ")), paint(styles.text, "Concepts: "+strings.Join(c.Concepts, ", ")))
-	if len(c.Fixtures) > 0 && c.Fixtures[0].ExpectedStdout != "" {
-		lines = append(lines, "", m.section("EXPECTED OUTPUT (first fixture)"), paint(styles.text, c.Fixtures[0].ExpectedStdout))
+	lines = append(lines, paint(styles.muted, label), "")
+	switch {
+	case finished && a.Status == "solved":
+		lines = append(lines, m.primary("[Enter] Next exercise")+"   "+paint(styles.text, "[r] Try again   [p] Attempt details"))
+	case finished:
+		lines = append(lines, m.primary("[Enter] New attempt")+"   "+paint(styles.text, "[v] Show solution   [p] Attempt details"))
+	default:
+		lines = append(lines, m.primary("[Enter] Start / resume")+"   "+paint(styles.text, "[c] Check   [h] Hint"))
 	}
-	lines = append(lines, "", paint(styles.muted, "Inside the exercise, the real editor or shell owns every key."),
-		paint(styles.muted, "Exit the child tool to return and check. Setup and menus are excluded from elapsed exercise time."))
+	// Once the solution is visible, comparing with it is the useful next step.
 	if a != nil && (a.Status == "solved" || a.SolutionRevealed) {
-		lines = append(lines, "", m.section("EXPLANATION"), paint(styles.text, c.Explanation), "", m.section("REFERENCE SOLUTION"), paint(styles.text, c.ReferenceSolution))
+		lines = append(lines, "", m.section(solutionHeading), paint(styles.text, c.Solution()), "", m.section("WHY IT WORKS"), paint(styles.text, c.Explanation))
 	}
+	if !finished {
+		// The target must fit an 80x24 terminal, so rarer actions follow it.
+		if target := c.Target(); target != "" {
+			heading, body, _ := strings.Cut(target, "\n")
+			lines = append(lines, "", m.section("TARGET"), paint(styles.muted, heading), paint(styles.text, body))
+		}
+		lines = append(lines, "", paint(styles.muted, "[v] Show solution   [x] I used outside help   [a] Abandon"),
+			"", m.section("NOTES"), paint(styles.text, c.Notes()))
+	}
+	if a != nil {
+		lines = append(lines, "", m.section("YOUR ATTEMPT"), paint(styles.text, m.attemptSummary(*a)))
+	}
+	lines = append(lines, "", paint(styles.muted, fmt.Sprintf("%s, level %d of 5, about %d minutes. Covers %s.", c.ID, c.Difficulty, c.Minutes, strings.Join(c.Concepts, ", "))))
 	return strings.Join(lines, "\n")
+}
+
+func count(n int, thing string) string {
+	if n == 1 {
+		return "1 " + thing
+	}
+	return fmt.Sprintf("%d %ss", n, thing)
+}
+
+// attemptSummary says how an attempt went in one line.
+func (m Model) attemptSummary(a model.Attempt) string {
+	parts := []string{strings.ReplaceAll(a.Status, "_", " ")}
+	for _, r := range m.records {
+		if r.Attempt.ID == a.ID {
+			if !r.UnknownDuration {
+				parts[0] += " in " + duration(r)
+				if a.Status != "solved" {
+					parts[0] = strings.ReplaceAll(a.Status, "_", " ") + ", " + duration(r) + " so far"
+				}
+			}
+			parts = append(parts, count(r.Checks, "check"))
+			break
+		}
+	}
+	if a.HintLevel > 0 {
+		parts = append(parts, count(a.HintLevel, "hint"))
+	}
+	if a.SolutionRevealed {
+		parts = append(parts, "solution shown")
+	}
+	if a.ExternalAssistance {
+		parts = append(parts, "outside help")
+	}
+	if a.HintLevel == 0 && !a.SolutionRevealed && !a.ExternalAssistance {
+		parts = append(parts, "no help used")
+	}
+	summary := strings.Join(parts, ", ")
+	return strings.ToUpper(summary[:1]) + summary[1:] + "."
 }
 
 func (m Model) progressView() string {
 	styles := m.styles()
-	lines := []string{paint(styles.title, "PROGRESS / saved locally"), paint(styles.muted, "[Enter] Attempt detail   [e] Export JSON   [c] Export CSV"), ""}
+	lines := []string{paint(styles.title, "PROGRESS"), paint(styles.muted, "[Enter] Attempt details   [e] Export JSON   [c] Export CSV"), ""}
 	if len(m.records) == 0 {
 		return strings.Join(append(lines, m.section("YOUR PRACTICE"), "No attempts yet. Open Today to begin an exercise.", "", paint(styles.key, "[1] Go to Today")), "\n")
 	}
@@ -242,8 +302,8 @@ func (m Model) progressView() string {
 			hinted++
 		}
 	}
-	lines = append(lines, paint(styles.key, fmt.Sprintf("%d attempts | %d solved | %d first-check passes | %d used hints", len(m.records), solved, firstPass, hinted)),
-		paint(styles.muted, "Elapsed exercise time includes thinking time; interrupted time may be unknown."), "")
+	lines = append(lines, paint(styles.key, fmt.Sprintf("%s: %d solved, %d of them on the first check. Hints used in %d.", count(len(m.records), "attempt"), solved, firstPass, hinted)),
+		paint(styles.muted, "Time is how long the exercise was open. It is unknown if golf was interrupted."), "")
 	widths := []int{m.contentWidth() - 48, 12, 20, 8}
 	if m.contentWidth() >= 68 {
 		lines = append(lines, m.tableRow([]string{"EXERCISE", "STARTED", "STATUS", "ELAPSED"}, widths, false, true))
@@ -270,61 +330,77 @@ func (m Model) detailView() string {
 		return "Attempt is no longer available. Press Esc to return to Progress."
 	}
 	styles := m.styles()
-	lines := []string{paint(styles.title, "SAVED ATTEMPT"), paint(styles.text, a.ExerciseID+fmt.Sprintf(" / revision %d", a.Revision)),
-		paint(styles.key, "Status: "+a.Status), "", m.primary("[Enter] Open exercise") + "   " + paint(styles.text, "[s] Spoiler-free share text"),
-		paint(styles.muted, "[e] Export all history as JSON   [c] Export all history as CSV"), "", m.section("PERFORMANCE")}
-	for _, r := range m.records {
-		if r.Attempt.ID == a.ID {
-			lines = append(lines, paint(styles.text, "Elapsed exercise time: "+duration(r)))
-			break
-		}
+	title := a.ExerciseID
+	if c, err := m.service.Catalog.Find(a.ExerciseID, a.Revision); err == nil {
+		title = c.Title
 	}
+	stamp := func(t time.Time) string { return t.Local().Format("Jan 02 15:04") }
+	lines := []string{paint(styles.title, "SAVED ATTEMPT"), paint(styles.text, title), paint(styles.key, m.attemptSummary(*a)), "",
+		m.primary("[Enter] Open exercise") + "   " + paint(styles.text, "[s] Text to share, without spoilers"),
+		paint(styles.muted, "[e] Export all history as JSON   [c] Export all history as CSV")}
 	if m.best != nil {
-		lines = append(lines, paint(styles.key, "Comparable personal best: "+duration(*m.best)), paint(styles.muted, "Same revision, seed, environment, validator and assistance."))
-	} else {
-		lines = append(lines, paint(styles.muted, "No completed comparable personal best."))
+		lines = append(lines, "", paint(styles.key, "Your best time with the same level of help: "+duration(*m.best)))
 	}
-	lines = append(lines, paint(styles.text, fmt.Sprintf("Hints: %d | revealed: %t | external assistance: %t", a.HintLevel, a.SolutionRevealed, a.ExternalAssistance)), "", m.section("SESSIONS"))
+	lines = append(lines, "", m.section("SESSIONS"))
 	if len(m.sessions) == 0 {
-		lines = append(lines, "No exercise sessions.")
+		lines = append(lines, "You have not opened this exercise yet.")
 	}
 	for _, session := range m.sessions {
-		elapsed := "unknown"
+		elapsed := "time unknown"
 		if session.DurationMS != nil {
 			elapsed = (time.Duration(*session.DurationMS) * time.Millisecond).Round(time.Second).String()
 		}
-		lines = append(lines, paint(styles.text, session.StartedAt.Local().Format(time.RFC3339)+" | "+session.Outcome+" | "+elapsed))
+		lines = append(lines, paint(styles.text, stamp(session.StartedAt)+"   "+elapsed+"   "+session.Outcome))
 	}
 	lines = append(lines, "", m.section("CHECKS"))
 	if len(m.checks) == 0 {
-		lines = append(lines, "No checks recorded.")
+		lines = append(lines, "No checks yet.")
 	}
 	for _, check := range m.checks {
-		lines = append(lines, paint(styles.muted, check.CreatedAt.Local().Format(time.RFC3339)), paint(styles.text, formatCheck(check.Result)), "")
+		lines = append(lines, paint(styles.muted, stamp(check.CreatedAt)), paint(styles.text, formatCheck(check.Result)), "")
 	}
-	lines = append(lines, "", m.section("RECORD"), paint(styles.muted, a.ID),
-		paint(styles.text, "Created: "+a.CreatedAt.Local().Format(time.RFC1123)),
-		paint(styles.text, "Assignment: "+a.AssignmentDate+" | seed: "+a.Seed),
-		paint(styles.text, "Profile: "+a.Profile), paint(styles.text, "Environment: "+a.EnvironmentID),
-		paint(styles.text, "Validator version: "+a.ValidatorVersion))
+	lines = append(lines, "", m.section("FOR TROUBLESHOOTING"), paint(styles.muted, "Attempt: "+a.ID),
+		paint(styles.muted, fmt.Sprintf("Exercise: %s revision %d, checker version %s", a.ExerciseID, a.Revision, a.ValidatorVersion)),
+		paint(styles.muted, "Checker image: "+a.EnvironmentID))
+	if a.AssignmentDate != "" {
+		lines = append(lines, paint(styles.muted, "Daily: "+a.AssignmentDate+" UTC, seed "+a.Seed))
+	}
 	if a.RetryOf != "" {
-		lines = append(lines, paint(styles.text, "Retry of: "+a.RetryOf))
+		lines = append(lines, paint(styles.muted, "New attempt after: "+a.RetryOf))
 	}
 	return strings.Join(lines, "\n")
 }
 
 func (m Model) settingsView() string {
 	styles := m.styles()
+	track := m.service.Config.Track
+	if track == "" {
+		track = "not chosen, so golf play uses vim"
+	}
 	return strings.Join([]string{paint(styles.title, "SETTINGS"), "", m.section("PREFERENCES"),
-		paint(styles.text, "Track: "+m.service.Config.Track) + paint(styles.key, "   [t] Choose"),
-		paint(styles.text, "Theme: "+m.service.Config.Theme) + paint(styles.key, "   [L] Cycle light / dark / plain"), "",
-		m.section("RUNTIME"), paint(styles.text, "Practice: native tools and your dotfiles"), paint(styles.muted, "Image: "+m.service.Config.Image),
-		paint(styles.key, "[d] Check Docker runtime"), paint(styles.muted, "Checks daemon access and image presence; does not start a container."),
-		paint(styles.muted, "Install exercise tools on your host. First use: run golf setup from your shell."),
-		paint(styles.muted, "Docker prepares fixtures and validates your work."), "", m.section("LOCAL DATA"),
-		paint(styles.text, "State directory: "+m.service.StateDir), paint(styles.muted, "Exports are saved under this directory's exports folder."), "",
-		m.section("ACCESSIBILITY & PRIVACY"), paint(styles.text, "NO_COLOR disables styling. All controls use ASCII text."),
-		paint(styles.muted, "For linear output and exports, use golf --help."), paint(styles.muted, "No account or telemetry. Native tools use your normal host access.")}, "\n")
+		paint(styles.text, "Track: "+track) + paint(styles.key, "   [t] Choose"),
+		paint(styles.text, "Theme: "+m.service.Config.Theme) + paint(styles.key, "   [L] Cycle light / dark / plain"),
+		paint(styles.muted, "The plain theme and NO_COLOR turn off all color."), "",
+		m.section("CHECKER"), paint(styles.text, "You practice in your own editor and shell. Docker only prepares files and checks answers."),
+		paint(styles.key, "[d] Check that Docker is ready"),
+		paint(styles.muted, "If the checker image is missing, starting an exercise offers to build it."),
+		paint(styles.muted, "Image: "+m.service.Config.Image), "", m.section("YOUR DATA"),
+		paint(styles.text, "Everything stays on this machine. No account, no telemetry."),
+		paint(styles.muted, "Folder: "+m.service.StateDir), paint(styles.muted, "Exports go in its exports folder.")}, "\n")
+}
+
+// enterAction names what Enter does for the open exercise's attempt.
+func (m Model) enterAction() string {
+	a := m.currentAttempt()
+	switch {
+	case a == nil:
+		return "start"
+	case a.Status == "solved":
+		return "next"
+	case a.Status == "abandoned":
+		return "retry"
+	}
+	return "resume"
 }
 
 func (m Model) keyHelp() string {
@@ -332,7 +408,7 @@ func (m Model) keyHelp() string {
 		return "r retry history  ? help  q quit"
 	}
 	if m.busy {
-		return "Operation in progress. Navigation returns when state is saved."
+		return "Working. Keys return when this finishes."
 	}
 	if m.confirm != "" {
 		return "y confirm   n / Esc cancel"
@@ -361,7 +437,7 @@ func (m Model) keyHelp() string {
 		case progress:
 			return "j/k move  Enter detail  ? help  q quit"
 		case exercise:
-			return "Enter work  c check  Esc back  ? help"
+			return "Enter " + m.enterAction() + "  c check  Esc back  ? help"
 		case detail:
 			return "j/k scroll  Esc back  ? help  q quit"
 		default:
@@ -376,7 +452,10 @@ func (m Model) keyHelp() string {
 	case progress:
 		return "j/k move   Enter detail   e JSON   c CSV   Tab navigate   q quit"
 	case exercise:
-		return "Enter resume   c check   h hint   n next   r retry   j/k scroll   Esc back   ? help"
+		if a := m.currentAttempt(); a != nil && (a.Status == "solved" || a.Status == "abandoned") {
+			return "Enter " + m.enterAction() + "   r retry   p details   j/k scroll   Esc back   ? help"
+		}
+		return "Enter " + m.enterAction() + "   c check   h hint   v solution   j/k scroll   Esc back   ? help"
 	case detail:
 		return "j/k scroll   s share   Enter exercise   Esc back   ? help   q quit"
 	default:
@@ -384,48 +463,45 @@ func (m Model) keyHelp() string {
 	}
 }
 
-const helpText = `KEYBOARD
+const helpText = `KEYBOARD / EXERCISE
+Enter: start or resume. After a pass, open the next exercise.
+c: check your answer. h: next hint.
+v: show the solution. Golf asks first and records it.
+r: try again as a new attempt. n: next exercise after a pass.
+x: record that you used outside help. This cannot be undone.
+a: abandon this attempt. p: attempt details.
 
-Tab / Shift-Tab: next / previous destination.
-1 Today   2 Library   3 Progress   4 Settings
-l opens the Library from any outer screen.
-j/k or arrows: move through lists or scroll text.
-Page Up / Page Down: scroll one page. Home: return to top.
-Enter: open the selected exercise, resume work, or inspect a result.
+INSIDE AN EXERCISE
+F12 opens a menu: c check, h hint, g full brief, v solution,
+r last result, b show or hide the goal, q quit. Esc closes it.
+In a shell: golf-edit opens the answer file, golf-check tests it,
+golf-hint gives a hint, and golf-brief prints the brief.
+In Neovim or vi: save with :w before you check.
+After a passing check, Enter saves the result and finishes.
+Every other key, including Ctrl-C, goes to your editor or shell.
+Leaving the editor or shell also checks your work.
+
+MOVING AROUND
+Tab / Shift-Tab, or 1 to 4: switch between the four screens.
+j/k or arrows: move or scroll. Page Up / Page Down: one page. Home: top.
 Esc: go back, close a prompt, or clear a search.
-q / Ctrl-C: quit the outer application. Active work remains resumable.
+q / Ctrl-C: quit. Unfinished work is kept.
 
 TODAY
-One exercise per track. Unfinished work stays until you complete it.
-Done today remains visible until the next UTC date. Extra practice is separate.
-Enter opens the selected exercise and its full goal.
+One exercise per track, kept until you finish it.
+A finished one stays listed until midnight UTC.
 
 LIBRARY
-t cycles track filters. f cycles all, untried, unfinished, and solved.
-/ starts search. All space-separated terms must match.
-Search tool, concept, track, difficulty:1, solved, missed, or untried.
-Ctrl-U clears the search. Enter or Esc finishes editing.
-
-EXERCISE
-Enter / s: start or resume. c: check. h: next hint.
-v: reveal explanation (confirmation records assistance).
-r: create a separate retry. a: abandon (confirmation required).
-n: after a pass, open the next unsolved exercise in this track.
-x: permanently record external assistance for this attempt.
-p: inspect saved result.
-F12 opens the embedded exercise palette: c check, h hint, v reveal,
-r reopen result, b toggle brief, q quit. Esc closes the palette or result.
-Result panels use j/k, arrows, Page Up/Down, and Home/End to scroll.
-Other editor and shell keys and pasted text go to the focused child.
-Exit the editor or shell to return. Ctrl-C goes to the child.
-Finished attempts remain immutable. Retry preserves the prior result.
+l opens it from anywhere. / searches; every word must match.
+You can search by tool, concept, or track, and by difficulty:1,
+solved, missed, or untried. Ctrl-U clears the search.
+t changes the track filter. f cycles all, untried, unfinished, solved.
 
 PROGRESS
-Enter opens sessions, check results, assistance and a comparable best.
-e exports all history as JSON. c exports all history as CSV.
-s in attempt detail produces spoiler-free text for manual sharing.
+Enter shows sessions, checks, and your best comparable time.
+e exports all history as JSON, c as CSV.
+s, in attempt details, gives text to share without spoilers.
 
 SETTINGS
-t changes the preferred track. L cycles display theme. d checks dependencies.
-NO_COLOR and the plain theme disable color. No fonts or mouse required.
-Use golf --help for linear commands and redirected output.`
+t changes your track. L changes the theme. d checks Docker.
+Run golf help in a shell for commands you can use in scripts.`

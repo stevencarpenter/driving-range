@@ -1,0 +1,15 @@
+#!/bin/sh
+# Open the file this exercise checks. Used by native practice only.
+file=${1:-$GOLF_ANSWER_FILE}
+if [ -z "$file" ]; then
+  echo "This exercise has no single answer file. Name one: golf-edit FILE" >&2
+  exit 1
+fi
+for editor in "$VISUAL" "$EDITOR" nvim vim vi; do
+  # The setting may carry arguments, such as "code --wait".
+  if [ -n "$editor" ] && command -v "${editor%% *}" >/dev/null 2>&1; then
+    exec /bin/sh -c "$editor \"\$1\"" golf-edit "$file"
+  fi
+done
+echo "Set EDITOR to your editor, then run golf-edit again." >&2
+exit 1

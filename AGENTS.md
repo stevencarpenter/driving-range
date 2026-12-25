@@ -1,6 +1,6 @@
 # driving-range
 
-Driving Range is a local-first terminal app named `golf` for short practice exercises in Vim, search, shell, awk, sed, find, fd, fzf, zsh, Git, jj, and Python. The player works in their own Neovim or shell on the host. The app sets up fixtures and checks the result in isolated Docker containers, and keeps attempt history in SQLite. The exercise catalog and the Docker build context are embedded in the binary. `README.md` covers the product and the CLI. `CONTRIBUTING.md` has the full check matrix, the exercise contract, and the release flow. Read it before you change exercises, the runner, or the release workflows.
+Driving Range is a local-first terminal app named `golf` for short practice exercises in Vim, BusyBox vi, search, shell, awk, sed, find, fd, fzf, zsh, Git, jj, and Python. The player works in their own Neovim or shell on the host, except in the `vi` track, which runs BusyBox `vi` in the isolated container. The app sets up fixtures and checks the result in isolated Docker containers, and keeps attempt history in SQLite. The exercise catalog and the Docker build context are embedded in the binary. `README.md` covers the product and the CLI. `CONTRIBUTING.md` has the full check matrix, the exercise contract, and the release flow. Read it before you change exercises, the runner, or the release workflows.
 
 `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md` only. `just check` fails when the symlink is missing or wrong.
 

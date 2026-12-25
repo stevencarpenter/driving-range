@@ -41,7 +41,7 @@ just audit-solutions
 Verification is partitioned into six shards: `base`, `vim`, `search`, `shell`, `awk`, and `ancillary`.
 
 - `just integration` runs all six shards with temporary, owned workspaces; `just integration search` runs one. Every growing curriculum test belongs to exactly one shard; base runs every remaining test. Each Go invocation has a 20-minute deadline. Individual Docker, submission, and validator deadlines remain independently bounded.
-- `just audit-solutions` audits all twelve tracks and every retained revision. A shard argument selects its tracks; base has no reference tracks. Each audit requires an unchanged starter to fail and its reference solution to pass, with a two-minute context per revision.
+- `just audit-solutions` audits all thirteen tracks and every retained revision. A shard argument selects its tracks; base has no reference tracks. Each audit requires an unchanged starter to fail and its reference solution to pass, with a two-minute context per revision.
 - To audit one track, run `just build` followed by `./golf audit --solutions --track jj`. Track IDs and shard names differ: `jj` belongs to `ancillary` and is not a valid argument to `just audit-solutions`.
 - `GOLF_IMAGE` selects the application image; `GOLF_TEST_IMAGE` selects the integration test image. The verification script maps a nonempty `GOLF_IMAGE` to `GOLF_TEST_IMAGE` for consistency.
 

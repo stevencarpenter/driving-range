@@ -32,6 +32,10 @@ type Config struct {
 	Classic bool `json:"classic"`
 }
 
+// ErrRuntimeMissing means Docker works but the checker image has not been
+// built, or predates a tool the exercise needs. Golf setup fixes both. An unreachable daemon is a different problem.
+var ErrRuntimeMissing = errors.New("the checker runtime is missing or out of date; run golf setup")
+
 type Service struct {
 	Catalog          *catalog.Catalog
 	Store            *store.Store
@@ -299,7 +303,15 @@ func (s *Service) NewAttempt(ctx context.Context, id string, assignment *model.A
 		return model.Attempt{}, fmt.Errorf("prepare runtime: %w", err)
 	}
 	if !report.Available || report.ImageID == "" {
-		return model.Attempt{}, fmt.Errorf("runtime not ready: %s; run golf setup", report.Message)
+		// Setup builds the configured image. It cannot restore the exact older
+		// image that a retry is pinned to.
+		if report.ImageMissing && previous == nil {
+			return model.Attempt{}, ErrRuntimeMissing
+		}
+		return model.Attempt{}, fmt.Errorf("runtime not ready: %s", report.Message)
+	}
+	if ch.Editor == model.EditorVi && !report.HasVi && previous == nil {
+		return model.Attempt{}, ErrRuntimeMissing
 	}
 	attemptID := rand.Text()
 	a := model.Attempt{ID: attemptID, ExerciseID: ch.ID, Revision: ch.Revision, Track: ch.Track, Seed: "default", Profile: ch.Profile, EnvironmentID: report.ImageID, ValidatorVersion: ch.Validator.Version, Status: "active", CreatedAt: time.Now().UTC(), RetryOf: retryOf, Workspace: "golf-" + attemptID}
@@ -342,6 +354,55 @@ func (s *Service) Latest(id string) (*model.Attempt, error) {
 		}
 	}
 	return latest, nil
+}
+
+// Unfinished returns the unfinished attempt worked on most recently, limited
+// to one track unless track is empty. It returns nil when there is none.
+func (s *Service) Unfinished(track string) (*model.Attempt, error) {
+	attempts, err := s.Store.Attempts()
+	if err != nil {
+		return nil, err
+	}
+	sessions, err := s.Store.Sessions("")
+	if err != nil {
+		return nil, err
+	}
+	active := make(map[string]time.Time)
+	for _, session := range sessions {
+		active[session.AttemptID] = session.StartedAt
+	}
+	var latest *model.Attempt
+	var latestAt time.Time
+	for _, a := range attempts {
+		if a.Status == "solved" || a.Status == "abandoned" || track != "" && a.Track != track {
+			continue
+		}
+		at := a.CreatedAt
+		if started, ok := active[a.ID]; ok {
+			at = started
+		}
+		if latest == nil || at.After(latestAt) {
+			latest, latestAt = &a, at
+		}
+	}
+	return latest, nil
+}
+
+// NextExercise returns the first exercise in the track without a solved
+// attempt at its current revision, or nil when the track is complete.
+func (s *Service) NextExercise(track string) (*model.Challenge, error) {
+	attempts, err := s.Store.Attempts()
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range s.Catalog.Current() {
+		if c.Track == track && !slices.ContainsFunc(attempts, func(a model.Attempt) bool {
+			return a.ExerciseID == c.ID && a.Revision == c.Revision && a.Status == "solved"
+		}) {
+			return &c, nil
+		}
+	}
+	return nil, nil
 }
 
 func (s *Service) Prepare(ctx context.Context, id string) (*Play, error) {
@@ -477,7 +538,11 @@ func (s *Service) Hint(id string) (string, error) {
 	if err = s.Store.SetAssistance(id, level, a.SolutionRevealed, a.ExternalAssistance); err != nil {
 		return "", err
 	}
-	return strings.Join(ch.Hints[:level], "\n\n"), nil
+	text := fmt.Sprintf("Hint %d of %d\n\n%s", level, len(ch.Hints), strings.Join(ch.Hints[:level], "\n\n"))
+	if level == len(ch.Hints) {
+		text += "\n\nThat is the last hint. Revealing the solution is the next step up."
+	}
+	return text, nil
 }
 
 func (s *Service) Reveal(id string) (string, error) {
@@ -494,7 +559,7 @@ func (s *Service) Reveal(id string) (string, error) {
 			return "", err
 		}
 	}
-	return ch.Explanation + "\n\nReference solution:\n" + ch.ReferenceSolution, nil
+	return "ONE WAY TO DO IT\n\n" + ch.Solution() + "\n\nWHY IT WORKS\n\n" + ch.Explanation, nil
 }
 
 func (s *Service) SetExternalAssistance(id string, used bool) error {

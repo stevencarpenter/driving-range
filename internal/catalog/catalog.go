@@ -31,7 +31,27 @@ func Load() (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	return Decode(bytes.NewReader(data))
+	c, err := Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	if data, err = content.ReadFile("data/walkthroughs.json"); err != nil {
+		return nil, err
+	}
+	return c, c.addWalkthroughs(data)
+}
+
+// addWalkthroughs attaches the keystroke answers for editor exercises. They
+// are not part of a released revision, so their wording can improve.
+func (c *Catalog) addWalkthroughs(data []byte) error {
+	var steps map[string][]model.Step
+	if err := json.Unmarshal(data, &steps); err != nil {
+		return fmt.Errorf("walkthroughs JSON: %w", err)
+	}
+	for i, ch := range c.Challenges {
+		c.Challenges[i].Walkthrough = steps[ch.ID]
+	}
+	return nil
 }
 
 // Decode validates an explicitly supplied pack without executing its content.
@@ -159,7 +179,7 @@ func (c *Catalog) Validate() error {
 				return fail("missing required metadata")
 			}
 		}
-		if !slices.Contains([]string{"nvim", "vim", "bash", "zsh"}, ch.Editor) {
+		if !slices.Contains([]string{"nvim", "vim", model.EditorVi, "bash", "zsh"}, ch.Editor) {
 			return fail("unsupported editor")
 		}
 		for _, list := range [][]string{ch.Tools, ch.Concepts, ch.Hints} {

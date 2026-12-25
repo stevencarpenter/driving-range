@@ -20,9 +20,10 @@ func (m Model) View() tea.View {
 	// Position the terminal cursor over the visible child pane. The offset is
 	// the rows the band occupies.
 	if m.workbench != nil && m.workbench.session != nil && m.confirm == "" && !m.workbench.outputOpen && !m.workbench.palette {
-		x, y, visible := m.workbench.session.Cursor()
-		if visible && m.height > 1 && x >= 0 && x < m.width && y >= 0 && y < m.workbench.paneHeight(m.height) {
-			v.Cursor = tea.NewCursor(x, y+m.workbench.bandRows())
+		c := m.workbench.session.Cursor()
+		if c != nil && m.height > 1 && c.X >= 0 && c.X < m.width && c.Y >= 0 && c.Y < m.workbench.paneHeight(m.height) {
+			c.Y += m.workbench.bandRows()
+			v.Cursor = c
 		}
 	}
 	return v
@@ -72,7 +73,7 @@ func (m Model) render() string {
 	brand := paint(s.brand, " DRIVING RANGE ")
 	if m.width >= 60 {
 		subtitle := paint(s.nav, "  Daily terminal practice")
-		date := paint(s.badge, m.now().UTC().Format("Mon 02 Jan"))
+		date := paint(s.badge, m.now().UTC().Format("Mon 02 Jan")+" UTC")
 		brand += subtitle + strings.Repeat(" ", max(1, m.width-lipgloss.Width(brand)-lipgloss.Width(subtitle)-lipgloss.Width(date))) + date
 	}
 	var tabs []string
@@ -90,7 +91,6 @@ func (m Model) render() string {
 	}
 	status := m.status
 	if status == "" {
-		status = "Local history. No account required."
 		if len(lines) > height {
 			status = fmt.Sprintf("Lines %d-%d of %d   j/k scroll", offset+1, min(offset+height, len(lines)), len(lines))
 		}
@@ -184,13 +184,13 @@ func (m Model) sidebar(width, height int) string {
 		} else if m.screen == practice || m.screen == progress || m.screen == detail {
 			action := "[Enter] Open full brief"
 			if m.screen == progress {
-				action = "[Enter] Attempt detail"
+				action = "[Enter] Attempt details"
 			}
 			lines = append(lines, label("SELECTED EXERCISE"), "", paint(s.title, c.Title), "", paint(s.goal.Width(width), "GOAL\n"+ansi.Wrap(uiText(c.Objective), width, "")), "", paint(s.muted, action), "")
 		} else {
 			lines = append(lines, label("YOUR SESSION"), "", paint(s.title, strings.ToUpper(c.Track)), "",
 				paint(s.badge, fmt.Sprintf("%d MIN", c.Minutes))+" "+paint(s.badge, fmt.Sprintf("LEVEL %d/5", c.Difficulty)), "", label("WORKFLOW"), "",
-				paint(s.text, "1  Read the goal"), paint(s.text, "2  Practice with your tools"), paint(s.text, "3  Exit to check your work"), "")
+				paint(s.text, "1  Enter opens your editor or shell"), paint(s.text, "2  "+c.Instruction()), paint(s.text, "3  Check from inside, or exit to check"), "")
 		}
 		if m.screen != today {
 			lines = append(lines, label("TOOLKIT"), paint(s.text, strings.Join(c.Tools, "  /  ")), "", label("TRACK PROGRESS"), m.trackProgress(c.Track, width), "")

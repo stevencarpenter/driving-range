@@ -11,6 +11,7 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/stevencarpenter/driving-range/internal/app"
 	"github.com/stevencarpenter/driving-range/internal/model"
 	"github.com/stevencarpenter/driving-range/internal/pane"
 )
@@ -220,15 +221,112 @@ func TestWorkbenchViewRendersTheStatusLine(t *testing.T) {
 	}
 }
 
-func TestWorkbenchBandDoesNotRepeatTheObjective(t *testing.T) {
+func TestWorkbenchBandSaysWhereTheAnswerGoes(t *testing.T) {
 	m := testModel(t)
-	goal := "Read names.txt and print each line."
-	// DESIGN.md: omit the brief's opening paragraph when it exactly repeats
-	// the displayed objective.
-	w := newWorkbench(nil, goal, goal+"\n\nMore detail follows.")
-	view := w.view(80, 24, m.styles(), m.border(), true, false)
-	if n := strings.Count(view, "Read names.txt"); n != 1 {
-		t.Errorf("objective appears %d times in the band, want 1:\n%s", n, view)
+	for _, tc := range []struct {
+		challenge model.Challenge
+		want      []string
+	}{
+		{model.Challenge{SubmissionFile: "solution.py", Editor: "bash", Validator: model.Validator{Kind: "stdout"}}, []string{"Put your answer in solution.py", "golf-edit"}},
+		{model.Challenge{Entrypoint: "config.txt", Editor: "nvim", Validator: model.Validator{Kind: "tree"}}, []string{"Edit config.txt here", "save with :w", "F12 c to check"}},
+		{model.Challenge{Editor: "bash", Validator: model.Validator{Kind: "commands"}}, []string{"Work in this repository", "golf-check"}},
+	} {
+		tc.challenge.Objective = "Read names.txt and print each line."
+		tc.challenge.Brief = "Practice reading.\n\n" + tc.challenge.Objective
+		w := challengeWorkbench(tc.challenge)
+		view := w.view(80, 24, m.styles(), m.border(), true, false)
+		for _, want := range append(tc.want, tc.challenge.Objective) {
+			if strings.Count(view, want) != 1 {
+				t.Errorf("want %q exactly once:\n%s", want, view)
+			}
+		}
+		if strings.Contains(view, "Practice reading.") {
+			t.Errorf("band spends a row on the brief's introduction:\n%s", view)
+		}
+	}
+}
+
+func TestWorkbenchFullBriefKeepsTheLastResult(t *testing.T) {
+	w := challengeWorkbench(model.Challenge{Brief: "All the details."})
+	w.checked("fail", "FAIL: not yet", nil)
+	press := func(code rune) { w.update(tea.KeyPressMsg{Code: code}) }
+	press(tea.KeyEnter) // Enter dismisses a failed result.
+	if w.outputOpen {
+		t.Fatal("enter did not return to the exercise")
+	}
+	press(tea.KeyF12)
+	press('g')
+	if !w.outputOpen || !strings.Contains(w.output.GetContent(), "All the details.") {
+		t.Fatal("palette g did not open the full brief")
+	}
+	press(tea.KeyEscape)
+	press(tea.KeyF12)
+	press('r')
+	if !strings.Contains(w.output.GetContent(), "FAIL: not yet") {
+		t.Fatal("reading the brief discarded the last result")
+	}
+}
+
+func TestWorkbenchEnterAfterAPassEndsTheChildCleanly(t *testing.T) {
+	m := preparedModel(t, false)
+	session, err := pane.Start(exec.Command("/bin/cat"), 80, 18, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { session.Close(); session.Wait() })
+	w := newWorkbench(session, "g", "b")
+	m.workbench = w
+	updated, _ := m.Update(operationMsg{text: "FAIL: no", outcome: "fail", workbench: w})
+	m, _ = press(updated.(Model), "enter")
+	if w.finishing {
+		t.Fatal("enter ended the exercise after a failed check")
+	}
+	updated, _ = m.Update(operationMsg{text: "PASS: ok", outcome: "pass", workbench: w})
+	m = updated.(Model)
+	if view := m.render(); !strings.Contains(view, "Enter save and finish") || !strings.Contains(w.check, "pass") {
+		t.Fatalf("pass does not offer to finish:\n%s", view)
+	}
+	// A later hint replaces the pass, so enter must not finish from it.
+	updated, _ = m.Update(operationMsg{text: "Hint", workbench: w})
+	m = updated.(Model)
+	if w.passed || w.check != "pass" {
+		t.Fatalf("hint state: passed=%v check=%q", w.passed, w.check)
+	}
+	updated, _ = m.Update(operationMsg{text: "PASS: ok", outcome: "pass", workbench: w})
+	m, _ = press(updated.(Model), "enter")
+	if !w.finishing {
+		t.Fatal("enter did not finish after a pass")
+	}
+	exit := session.Wait()
+	if exit == nil {
+		t.Fatal("child was not hung up")
+	}
+	m.busy = true // Defer finalization so the recorded exit can be inspected.
+	updated, _ = m.Update(exitedMsg{err: exit})
+	if m = updated.(Model); m.pendingExit == nil || m.pendingExit.err != nil {
+		t.Fatalf("requested finish is recorded as an interruption: %+v", m.pendingExit)
+	}
+}
+
+func TestMissingRuntimeOffersToBuildIt(t *testing.T) {
+	m := preparedModel(t, false)
+	m.screen, m.historyLoaded = exercise, true
+	updated, _ := m.Update(preparedMsg{err: app.ErrRuntimeMissing})
+	m = updated.(Model)
+	if view := m.render(); m.busy || m.confirm != "setup" || !strings.Contains(view, "Build it now?") {
+		t.Fatalf("missing runtime did not offer setup:\n%s", view)
+	}
+	cancelled, cmd := press(m, "n")
+	if cmd != nil || cancelled.confirm != "" || cancelled.busy {
+		t.Fatal("cancel started a build")
+	}
+	m, cmd = press(m, "y")
+	if cmd == nil || !m.busy {
+		t.Fatal("confirming did not start the build")
+	}
+	updated, _ = m.Update(setupMsg{errTest})
+	if m = updated.(Model); m.busy || !strings.Contains(m.errorText, "golf setup") {
+		t.Fatalf("failed build is not explained: %q", m.errorText)
 	}
 }
 
@@ -650,6 +748,35 @@ func TestWorkbenchCursorFollowsChildVisibility(t *testing.T) {
 		}
 		if got := m.View().Cursor != nil; got != state.visible {
 			t.Fatalf("%s: host cursor visible=%t, want %t", state.text, got, state.visible)
+		}
+		m, _ = press(m, "enter")
+	}
+}
+
+// Neovim shows insert mode with a bar and normal mode with a block. The host
+// terminal draws the cursor, so the child's choice has to reach it.
+func TestWorkbenchCursorFollowsChildShape(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	s, err := pane.Start(exec.CommandContext(ctx, "/bin/sh", "-c", "printf '\\033[6 qINSERT'; read line; printf '\\033[2 qNORMAL'; read line; printf '\\033[3 qREPLACE'; exec cat"), 80, 18, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cancel(); s.Wait(); s.Close() })
+	m := preparedModel(t, false)
+	m.workbench = newWorkbench(s, "g", "b")
+	for _, state := range []struct {
+		text  string
+		shape tea.CursorShape
+		blink bool
+	}{{"INSERT", tea.CursorBar, false}, {"NORMAL", tea.CursorBlock, false}, {"REPLACE", tea.CursorUnderline, true}} {
+		deadline := time.Now().Add(time.Second)
+		for !strings.Contains(s.Render(), state.text) && time.Now().Before(deadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		c := m.View().Cursor
+		if c == nil || c.Shape != state.shape || c.Blink != state.blink {
+			t.Fatalf("%s: host cursor %+v, want shape %v blink %t", state.text, c, state.shape, state.blink)
 		}
 		m, _ = press(m, "enter")
 	}

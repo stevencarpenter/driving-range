@@ -22,7 +22,7 @@ sh "$root/scripts/verify-runtime.sh" all integration > /dev/null
 curriculum='^TestIntegration(CurriculumRejectsWrongAnswers|NewCurriculumRejectsHardcodedOutput|NativeGitCurriculumStates|NativeJJCurriculumStates)$'
 {
     printf '1|preferred|test -v -count=1 -timeout=20m -skip %s ./...\n' "$curriculum"
-    for selector in vim search shell awk 'sed|fd|find|python|zsh|fzf|git|jj'; do
+    for selector in vim search shell awk 'sed|fd|find|python|zsh|fzf|git|jj|vi'; do
         printf '1|preferred|test -v -count=1 -timeout=20m -run %s/^(%s)[.] ./internal/runner\n' "$curriculum" "$selector"
     done
 } > "$work/expected"
@@ -43,6 +43,7 @@ audit --solutions --track zsh
 audit --solutions --track fzf
 audit --solutions --track git
 audit --solutions --track jj
+audit --solutions --track vi
 EXPECTED
 cmp "$CALLS" "$work/expected"
 : > "$CALLS"
@@ -60,4 +61,4 @@ test "$(wc -l < "$CALLS")" -eq 1
 : > "$CALLS"
 if sh "$root/scripts/verify-runtime.sh" all references > /dev/null; then exit 1; else test "$?" -eq 9; fi
 test "$(wc -l < "$CALLS")" -eq 1
-printf 'PASS: all six integration shards, all twelve reference tracks, image precedence, quoted GO path, rejected options, and fail-fast propagation\n'
+printf 'PASS: all six integration shards, all thirteen reference tracks, image precedence, quoted GO path, rejected options, and fail-fast propagation\n'

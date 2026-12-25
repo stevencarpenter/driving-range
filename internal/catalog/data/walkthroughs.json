@@ -1,0 +1,1328 @@
+{
+  "vim.change-value": [
+    {
+      "keys": "/3000<Enter>",
+      "does": "jump to 3000"
+    },
+    {
+      "keys": "ciw8080<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.whole-word": [
+    {
+      "keys": ":%s/\\<cache\\>/store/g<Enter>",
+      "does": "replace on every line; \\< and \\> mark word edges"
+    }
+  ],
+  "vim.quoted-text": [
+    {
+      "keys": "ci\"Ready for deploy<Esc>",
+      "does": "change the text inside the next quotes"
+    }
+  ],
+  "vim.delete-debug": [
+    {
+      "keys": ":g/^DEBUG/d<Enter>",
+      "does": "delete every line that starts with DEBUG"
+    }
+  ],
+  "vim.join-lines": [
+    {
+      "keys": "3J",
+      "does": "join three lines with single spaces"
+    }
+  ],
+  "vim.sort-block": [
+    {
+      "keys": ":2,5sort<Enter>",
+      "does": "sort only lines 2 to 5"
+    }
+  ],
+  "vim.numbered-list": [
+    {
+      "keys": ":%s/^\\d\\+\\. //<Enter>",
+      "does": "delete the leading number, dot, and space on every line"
+    }
+  ],
+  "vim.move-block": [
+    {
+      "keys": ":4,5move 0<Enter>",
+      "does": "move lines 4 and 5, the auth block, to the top"
+    },
+    {
+      "keys": ":5move 2<Enter>",
+      "does": "move the blank line, now last, under line 2"
+    }
+  ],
+  "vim.trim-space": [
+    {
+      "keys": ":%s/\\s\\+$//<Enter>",
+      "does": "delete spaces and tabs at the end of every line"
+    }
+  ],
+  "vim.multi-file": [
+    {
+      "keys": ":%s/3000/8080/<Enter>",
+      "does": "change the port in config.txt"
+    },
+    {
+      "keys": ":w<Enter>",
+      "does": "save it"
+    },
+    {
+      "keys": ":e worker.conf<Enter>",
+      "does": "open the second file"
+    },
+    {
+      "keys": ":%s/3000/8080/<Enter>",
+      "does": "change the port there too"
+    }
+  ],
+  "vim.swap-fields": [
+    {
+      "keys": ":%s/\\([^,]*\\),\\(.*\\)/\\2,\\1/<Enter>",
+      "does": "capture both columns and write them in reverse order"
+    }
+  ],
+  "vim.increment-sequence": [
+    {
+      "keys": "3G",
+      "does": "go to the second item"
+    },
+    {
+      "keys": "V2j",
+      "does": "select the last three items"
+    },
+    {
+      "keys": "g<C-a>",
+      "does": "add 1, then 2, then 3 down the selection"
+    }
+  ],
+  "vim.inner-word-setting": [
+    {
+      "keys": "/obsolete<Enter>",
+      "does": "jump to obsolete"
+    },
+    {
+      "keys": "ciwready<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.inner-word-identifier": [
+    {
+      "keys": "/temporary<Enter>",
+      "does": "jump to temporary"
+    },
+    {
+      "keys": "ciwready<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.inner-big-word-url": [
+    {
+      "keys": "/https<Enter>",
+      "does": "jump to https"
+    },
+    {
+      "keys": "ciWhttps://new.example/b<Esc>",
+      "does": "change everything up to the next space"
+    }
+  ],
+  "vim.inner-big-word-option": [
+    {
+      "keys": "w",
+      "does": "move to the option"
+    },
+    {
+      "keys": "ciW--mode=fast<Esc>",
+      "does": "change everything up to the next space"
+    }
+  ],
+  "vim.delete-inner-word-gap": [
+    {
+      "keys": "w",
+      "does": "move to obsolete"
+    },
+    {
+      "keys": "diw",
+      "does": "delete the word and leave both spaces"
+    }
+  ],
+  "vim.delete-inner-word-indent": [
+    {
+      "keys": "/temporary<Enter>",
+      "does": "jump to temporary"
+    },
+    {
+      "keys": "diw",
+      "does": "delete the word and leave both spaces"
+    }
+  ],
+  "vim.delete-around-word-middle": [
+    {
+      "keys": "w",
+      "does": "move to obsolete"
+    },
+    {
+      "keys": "daw",
+      "does": "delete the word and one space"
+    }
+  ],
+  "vim.delete-around-word-end": [
+    {
+      "keys": "w",
+      "does": "move to obsolete"
+    },
+    {
+      "keys": "daw",
+      "does": "delete the word and the space before it"
+    }
+  ],
+  "vim.change-quotes-message": [
+    {
+      "keys": "ci\"Ready<Esc>",
+      "does": "change the text inside the next quotes"
+    }
+  ],
+  "vim.change-quotes-argument": [
+    {
+      "keys": "ci\"Ready<Esc>",
+      "does": "change the text inside the next quotes"
+    }
+  ],
+  "vim.empty-quotes-assignment": [
+    {
+      "keys": "di\"",
+      "does": "delete the text inside the next quotes"
+    }
+  ],
+  "vim.empty-quotes-argument": [
+    {
+      "keys": "di\"",
+      "does": "delete the text inside the next quotes"
+    }
+  ],
+  "vim.change-parens-arguments": [
+    {
+      "keys": "f(",
+      "does": "move to the opening parenthesis"
+    },
+    {
+      "keys": "ci(value<Esc>",
+      "does": "change everything inside it"
+    }
+  ],
+  "vim.change-parens-nested": [
+    {
+      "keys": "/left<Enter>",
+      "does": "jump to left"
+    },
+    {
+      "keys": "ci(value<Esc>",
+      "does": "change everything inside the nearest parentheses"
+    }
+  ],
+  "vim.change-braces-object": [
+    {
+      "keys": "f{",
+      "does": "move to the opening brace"
+    },
+    {
+      "keys": "ci{ready:true<Esc>",
+      "does": "change everything inside it"
+    }
+  ],
+  "vim.change-braces-nested": [
+    {
+      "keys": "/debug<Enter>",
+      "does": "jump to debug"
+    },
+    {
+      "keys": "ci{ready:true<Esc>",
+      "does": "change everything inside the nearest braces"
+    }
+  ],
+  "vim.change-tag-paragraph": [
+    {
+      "keys": "/draft<Enter>",
+      "does": "jump to draft"
+    },
+    {
+      "keys": "citReady<Esc>",
+      "does": "change the text inside the nearest tag"
+    }
+  ],
+  "vim.change-tag-nested": [
+    {
+      "keys": "/draft<Enter>",
+      "does": "jump to draft"
+    },
+    {
+      "keys": "citReady<Esc>",
+      "does": "change the text inside the nearest tag"
+    }
+  ],
+  "vim.change-brackets-list": [
+    {
+      "keys": "f[",
+      "does": "move to the opening bracket"
+    },
+    {
+      "keys": "ci[ready<Esc>",
+      "does": "change everything inside it"
+    }
+  ],
+  "vim.change-brackets-nested": [
+    {
+      "keys": "/c,d<Enter>",
+      "does": "jump to c,d"
+    },
+    {
+      "keys": "ci[ready<Esc>",
+      "does": "change everything inside the nearest brackets"
+    }
+  ],
+  "vim.change-till-comma-field": [
+    {
+      "keys": "ct,ready<Esc>",
+      "does": "change up to, but not including, the comma"
+    }
+  ],
+  "vim.change-till-comma-spaced": [
+    {
+      "keys": "f=l",
+      "does": "move just past the equals sign"
+    },
+    {
+      "keys": "ct,ready<Esc>",
+      "does": "change up to, but not including, the comma"
+    }
+  ],
+  "vim.delete-through-semicolon-prefix": [
+    {
+      "keys": "df;",
+      "does": "delete through the next semicolon"
+    }
+  ],
+  "vim.delete-through-semicolon-middle": [
+    {
+      "keys": "/obsolete<Enter>",
+      "does": "jump to obsolete"
+    },
+    {
+      "keys": "df;",
+      "does": "delete through the next semicolon"
+    }
+  ],
+  "vim.change-line-tail-setting": [
+    {
+      "keys": "/obsolete<Enter>",
+      "does": "jump to obsolete"
+    },
+    {
+      "keys": "Cready<Esc>",
+      "does": "change from the cursor to the end of the line"
+    }
+  ],
+  "vim.change-line-tail-indent": [
+    {
+      "keys": "/obsolete<Enter>",
+      "does": "jump to obsolete"
+    },
+    {
+      "keys": "Cready<Esc>",
+      "does": "change from the cursor to the end of the line"
+    }
+  ],
+  "vim.delete-lines-one": [
+    {
+      "keys": "j",
+      "does": "move down to the remove line"
+    },
+    {
+      "keys": "dd",
+      "does": "delete the whole line"
+    }
+  ],
+  "vim.delete-lines-count": [
+    {
+      "keys": "j",
+      "does": "move down to obsolete 1"
+    },
+    {
+      "keys": "2dd",
+      "does": "delete two whole lines"
+    }
+  ],
+  "vim.yank-put-line-first": [
+    {
+      "keys": "yyp",
+      "does": "copy the line and paste it below"
+    }
+  ],
+  "vim.yank-put-line-indented": [
+    {
+      "keys": "j",
+      "does": "move down to the item line"
+    },
+    {
+      "keys": "yyp",
+      "does": "copy the line and paste it below"
+    }
+  ],
+  "vim.dot-repeat-words": [
+    {
+      "keys": "w",
+      "does": "move to stale"
+    },
+    {
+      "keys": "ciwready<Esc>",
+      "does": "change the word under the cursor"
+    },
+    {
+      "keys": "j0w.",
+      "does": "go to the second word of the next line and repeat the change"
+    },
+    {
+      "keys": "j0w.",
+      "does": "do the same on the last line"
+    }
+  ],
+  "vim.dot-repeat-assignments": [
+    {
+      "keys": "f=l",
+      "does": "move just past the equals sign"
+    },
+    {
+      "keys": "ciwready<Esc>",
+      "does": "change the word under the cursor"
+    },
+    {
+      "keys": "j0f=l.",
+      "does": "go to the value on the next line and repeat the change"
+    },
+    {
+      "keys": "j0f=l.",
+      "does": "do the same on the last line"
+    }
+  ],
+  "vim.block-insert-all": [
+    {
+      "keys": "<C-v>2j",
+      "does": "select the first column of three lines"
+    },
+    {
+      "keys": "I# <Esc>",
+      "does": "insert before the column on every selected line"
+    }
+  ],
+  "vim.block-insert-middle": [
+    {
+      "keys": "j",
+      "does": "move down to one"
+    },
+    {
+      "keys": "<C-v>2j",
+      "does": "select the first column of three lines"
+    },
+    {
+      "keys": "I// <Esc>",
+      "does": "insert before the column on every selected line"
+    }
+  ],
+  "vim.practice-forward-search-release": [
+    {
+      "keys": "/pending<Enter>",
+      "does": "jump to the first pending"
+    },
+    {
+      "keys": "ciwready<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-backward-search-release": [
+    {
+      "keys": "G",
+      "does": "go to the last line"
+    },
+    {
+      "keys": "?pending<Enter>",
+      "does": "search backward to the last pending"
+    },
+    {
+      "keys": "ciwready<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-next-match-release": [
+    {
+      "keys": "/pending<Enter>",
+      "does": "jump to the first pending"
+    },
+    {
+      "keys": "n",
+      "does": "go to the next match"
+    },
+    {
+      "keys": "ciwready<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-star-word-release": [
+    {
+      "keys": "j",
+      "does": "move down to the first pending"
+    },
+    {
+      "keys": "*",
+      "does": "jump to the next whole-word match"
+    },
+    {
+      "keys": "ciwready<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-word-substitute-release": [
+    {
+      "keys": ":%s/\\<pending\\>/ready/g<Enter>",
+      "does": "replace on every line; \\< and \\> mark word edges"
+    }
+  ],
+  "vim.practice-range-substitute-release": [
+    {
+      "keys": ":2,3s/\\<pending\\>/ready/g<Enter>",
+      "does": "replace on lines 2 and 3 only"
+    }
+  ],
+  "vim.practice-first-per-line-release": [
+    {
+      "keys": ":%s/\\<pending\\>/ready/<Enter>",
+      "does": "without g, only the first match on each line changes"
+    }
+  ],
+  "vim.practice-global-delete-release": [
+    {
+      "keys": ":g/^REMOVE /d<Enter>",
+      "does": "delete every line that starts with REMOVE and a space"
+    }
+  ],
+  "vim.practice-capture-reorder-release": [
+    {
+      "keys": ":%s/\\v^([a-z]+): ([0-9]+)$/\\2 \\1/<Enter>",
+      "does": "capture the name and number, then write them in reverse order"
+    }
+  ],
+  "vim.practice-forward-search-queue": [
+    {
+      "keys": "/queued<Enter>",
+      "does": "jump to the first queued"
+    },
+    {
+      "keys": "ciwactive<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-backward-search-queue": [
+    {
+      "keys": "G",
+      "does": "go to the last line"
+    },
+    {
+      "keys": "?queued<Enter>",
+      "does": "search backward to the last queued"
+    },
+    {
+      "keys": "ciwactive<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-next-match-queue": [
+    {
+      "keys": "/queued<Enter>",
+      "does": "jump to the first queued"
+    },
+    {
+      "keys": "n",
+      "does": "go to the next match"
+    },
+    {
+      "keys": "ciwactive<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-star-word-queue": [
+    {
+      "keys": "j",
+      "does": "move down to the first queued"
+    },
+    {
+      "keys": "*",
+      "does": "jump to the next whole-word match"
+    },
+    {
+      "keys": "ciwactive<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-word-substitute-queue": [
+    {
+      "keys": ":%s/\\<queued\\>/active/g<Enter>",
+      "does": "replace on every line; \\< and \\> mark word edges"
+    }
+  ],
+  "vim.practice-range-substitute-queue": [
+    {
+      "keys": ":2,3s/\\<queued\\>/active/g<Enter>",
+      "does": "replace on lines 2 and 3 only"
+    }
+  ],
+  "vim.practice-first-per-line-queue": [
+    {
+      "keys": ":%s/\\<queued\\>/active/<Enter>",
+      "does": "without g, only the first match on each line changes"
+    }
+  ],
+  "vim.practice-global-delete-queue": [
+    {
+      "keys": ":g/^REMOVE /d<Enter>",
+      "does": "delete every line that starts with REMOVE and a space"
+    }
+  ],
+  "vim.practice-capture-reorder-queue": [
+    {
+      "keys": ":%s/\\v^([a-z]+): ([0-9]+)$/\\2 \\1/<Enter>",
+      "does": "capture the name and number, then write them in reverse order"
+    }
+  ],
+  "vim.practice-forward-search-cache": [
+    {
+      "keys": "/stale<Enter>",
+      "does": "jump to the first stale"
+    },
+    {
+      "keys": "ciwfresh<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-backward-search-cache": [
+    {
+      "keys": "G",
+      "does": "go to the last line"
+    },
+    {
+      "keys": "?stale<Enter>",
+      "does": "search backward to the last stale"
+    },
+    {
+      "keys": "ciwfresh<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-next-match-cache": [
+    {
+      "keys": "/stale<Enter>",
+      "does": "jump to the first stale"
+    },
+    {
+      "keys": "n",
+      "does": "go to the next match"
+    },
+    {
+      "keys": "ciwfresh<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-star-word-cache": [
+    {
+      "keys": "j",
+      "does": "move down to the first stale"
+    },
+    {
+      "keys": "*",
+      "does": "jump to the next whole-word match"
+    },
+    {
+      "keys": "ciwfresh<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-word-substitute-cache": [
+    {
+      "keys": ":%s/\\<stale\\>/fresh/g<Enter>",
+      "does": "replace on every line; \\< and \\> mark word edges"
+    }
+  ],
+  "vim.practice-range-substitute-cache": [
+    {
+      "keys": ":2,3s/\\<stale\\>/fresh/g<Enter>",
+      "does": "replace on lines 2 and 3 only"
+    }
+  ],
+  "vim.practice-first-per-line-cache": [
+    {
+      "keys": ":%s/\\<stale\\>/fresh/<Enter>",
+      "does": "without g, only the first match on each line changes"
+    }
+  ],
+  "vim.practice-global-delete-cache": [
+    {
+      "keys": ":g/^REMOVE /d<Enter>",
+      "does": "delete every line that starts with REMOVE and a space"
+    }
+  ],
+  "vim.practice-capture-reorder-cache": [
+    {
+      "keys": ":%s/\\v^([a-z]+): ([0-9]+)$/\\2 \\1/<Enter>",
+      "does": "capture the name and number, then write them in reverse order"
+    }
+  ],
+  "vim.practice-forward-search-editor": [
+    {
+      "keys": "/draft<Enter>",
+      "does": "jump to the first draft"
+    },
+    {
+      "keys": "ciwfinal<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-backward-search-editor": [
+    {
+      "keys": "G",
+      "does": "go to the last line"
+    },
+    {
+      "keys": "?draft<Enter>",
+      "does": "search backward to the last draft"
+    },
+    {
+      "keys": "ciwfinal<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-next-match-editor": [
+    {
+      "keys": "/draft<Enter>",
+      "does": "jump to the first draft"
+    },
+    {
+      "keys": "n",
+      "does": "go to the next match"
+    },
+    {
+      "keys": "ciwfinal<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-star-word-editor": [
+    {
+      "keys": "j",
+      "does": "move down to the first draft"
+    },
+    {
+      "keys": "*",
+      "does": "jump to the next whole-word match"
+    },
+    {
+      "keys": "ciwfinal<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-word-substitute-editor": [
+    {
+      "keys": ":%s/\\<draft\\>/final/g<Enter>",
+      "does": "replace on every line; \\< and \\> mark word edges"
+    }
+  ],
+  "vim.practice-range-substitute-editor": [
+    {
+      "keys": ":2,3s/\\<draft\\>/final/g<Enter>",
+      "does": "replace on lines 2 and 3 only"
+    }
+  ],
+  "vim.practice-first-per-line-editor": [
+    {
+      "keys": ":%s/\\<draft\\>/final/<Enter>",
+      "does": "without g, only the first match on each line changes"
+    }
+  ],
+  "vim.practice-global-delete-editor": [
+    {
+      "keys": ":g/^REMOVE /d<Enter>",
+      "does": "delete every line that starts with REMOVE and a space"
+    }
+  ],
+  "vim.practice-capture-reorder-editor": [
+    {
+      "keys": ":%s/\\v^([a-z]+): ([0-9]+)$/\\2 \\1/<Enter>",
+      "does": "capture the name and number, then write them in reverse order"
+    }
+  ],
+  "vim.practice-forward-search-deploy": [
+    {
+      "keys": "/staging<Enter>",
+      "does": "jump to the first staging"
+    },
+    {
+      "keys": "ciwshipped<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-backward-search-deploy": [
+    {
+      "keys": "G",
+      "does": "go to the last line"
+    },
+    {
+      "keys": "?staging<Enter>",
+      "does": "search backward to the last staging"
+    },
+    {
+      "keys": "ciwshipped<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-next-match-deploy": [
+    {
+      "keys": "/staging<Enter>",
+      "does": "jump to the first staging"
+    },
+    {
+      "keys": "n",
+      "does": "go to the next match"
+    },
+    {
+      "keys": "ciwshipped<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-star-word-deploy": [
+    {
+      "keys": "j",
+      "does": "move down to the first staging"
+    },
+    {
+      "keys": "*",
+      "does": "jump to the next whole-word match"
+    },
+    {
+      "keys": "ciwshipped<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-word-substitute-deploy": [
+    {
+      "keys": ":%s/\\<staging\\>/shipped/g<Enter>",
+      "does": "replace on every line; \\< and \\> mark word edges"
+    }
+  ],
+  "vim.practice-range-substitute-deploy": [
+    {
+      "keys": ":2,3s/\\<staging\\>/shipped/g<Enter>",
+      "does": "replace on lines 2 and 3 only"
+    }
+  ],
+  "vim.practice-first-per-line-deploy": [
+    {
+      "keys": ":%s/\\<staging\\>/shipped/<Enter>",
+      "does": "without g, only the first match on each line changes"
+    }
+  ],
+  "vim.practice-global-delete-deploy": [
+    {
+      "keys": ":g/^REMOVE /d<Enter>",
+      "does": "delete every line that starts with REMOVE and a space"
+    }
+  ],
+  "vim.practice-capture-reorder-deploy": [
+    {
+      "keys": ":%s/\\v^([a-z]+): ([0-9]+)$/\\2 \\1/<Enter>",
+      "does": "capture the name and number, then write them in reverse order"
+    }
+  ],
+  "vim.practice-forward-search-audit": [
+    {
+      "keys": "/unchecked<Enter>",
+      "does": "jump to the first unchecked"
+    },
+    {
+      "keys": "ciwchecked<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-backward-search-audit": [
+    {
+      "keys": "G",
+      "does": "go to the last line"
+    },
+    {
+      "keys": "?unchecked<Enter>",
+      "does": "search backward to the last unchecked"
+    },
+    {
+      "keys": "ciwchecked<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-next-match-audit": [
+    {
+      "keys": "/unchecked<Enter>",
+      "does": "jump to the first unchecked"
+    },
+    {
+      "keys": "n",
+      "does": "go to the next match"
+    },
+    {
+      "keys": "ciwchecked<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-star-word-audit": [
+    {
+      "keys": "j",
+      "does": "move down to the first unchecked"
+    },
+    {
+      "keys": "*",
+      "does": "jump to the next whole-word match"
+    },
+    {
+      "keys": "ciwchecked<Esc>",
+      "does": "change the word under the cursor"
+    }
+  ],
+  "vim.practice-word-substitute-audit": [
+    {
+      "keys": ":%s/\\<unchecked\\>/checked/g<Enter>",
+      "does": "replace on every line; \\< and \\> mark word edges"
+    }
+  ],
+  "vim.practice-range-substitute-audit": [
+    {
+      "keys": ":2,3s/\\<unchecked\\>/checked/g<Enter>",
+      "does": "replace on lines 2 and 3 only"
+    }
+  ],
+  "vim.practice-first-per-line-audit": [
+    {
+      "keys": ":%s/\\<unchecked\\>/checked/<Enter>",
+      "does": "without g, only the first match on each line changes"
+    }
+  ],
+  "vim.practice-global-delete-audit": [
+    {
+      "keys": ":g/^REMOVE /d<Enter>",
+      "does": "delete every line that starts with REMOVE and a space"
+    }
+  ],
+  "vim.practice-capture-reorder-audit": [
+    {
+      "keys": ":%s/\\v^([a-z]+): ([0-9]+)$/\\2 \\1/<Enter>",
+      "does": "capture the name and number, then write them in reverse order"
+    }
+  ],
+  "vi.change-word": [
+    {
+      "keys": "/3000<Enter>",
+      "does": "find the old port"
+    },
+    {
+      "keys": "cw8080<Esc>",
+      "does": "change to the end of the word"
+    }
+  ],
+  "vi.change-to-quote": [
+    {
+      "keys": "/\"<Enter>",
+      "does": "find the opening quote"
+    },
+    {
+      "keys": "l",
+      "does": "step inside it"
+    },
+    {
+      "keys": "ct\"All systems normal<Esc>",
+      "does": "change up to the closing quote"
+    }
+  ],
+  "vi.change-to-end": [
+    {
+      "keys": "/debug<Enter>",
+      "does": "find the old value"
+    },
+    {
+      "keys": "Cinfo<Esc>",
+      "does": "change the rest of the line"
+    }
+  ],
+  "vi.append-to-line": [
+    {
+      "keys": "/api<Enter>",
+      "does": "go to the line"
+    },
+    {
+      "keys": "A api.internal<Esc>",
+      "does": "add to its end"
+    }
+  ],
+  "vi.comment-line": [
+    {
+      "keys": "/Root<Enter>",
+      "does": "go to the line"
+    },
+    {
+      "keys": "I# <Esc>",
+      "does": "type at its start"
+    }
+  ],
+  "vi.uncomment-line": [
+    {
+      "keys": "/# Port<Enter>",
+      "does": "land on the comment marker"
+    },
+    {
+      "keys": "2x",
+      "does": "delete the marker and the space"
+    }
+  ],
+  "vi.open-below": [
+    {
+      "keys": "/name<Enter>",
+      "does": "go to the existing entry"
+    },
+    {
+      "keys": "onameserver 1.1.1.1<Esc>",
+      "does": "open a line below it"
+    }
+  ],
+  "vi.open-above": [
+    {
+      "keys": "O#!/bin/sh<Esc>",
+      "does": "open a line above the first one"
+    }
+  ],
+  "vi.delete-lines": [
+    {
+      "keys": "/debug<Enter>",
+      "does": "go to the first line of the block"
+    },
+    {
+      "keys": "3dd",
+      "does": "delete three lines"
+    }
+  ],
+  "vi.delete-range": [
+    {
+      "keys": ":3,6d<Enter>",
+      "does": "delete lines 3 to 6"
+    }
+  ],
+  "vi.delete-to-end-of-file": [
+    {
+      "keys": "/--- old<Enter>",
+      "does": "go to the marker"
+    },
+    {
+      "keys": "dG",
+      "does": "delete to the end of the file"
+    }
+  ],
+  "vi.move-lines": [
+    {
+      "keys": "/# API<Enter>",
+      "does": "go to the first line to move"
+    },
+    {
+      "keys": "2dd",
+      "does": "cut two lines"
+    },
+    {
+      "keys": "k",
+      "does": "go up to \"location /\", because the cut left you on the closing brace"
+    },
+    {
+      "keys": "P",
+      "does": "paste above it"
+    }
+  ],
+  "vi.duplicate-line": [
+    {
+      "keys": "/server<Enter>",
+      "does": "go to the line"
+    },
+    {
+      "keys": "yyp",
+      "does": "copy it and paste it below"
+    },
+    {
+      "keys": "/11<Enter>",
+      "does": "find the number in the copy"
+    },
+    {
+      "keys": "cw12<Esc>",
+      "does": "change it"
+    }
+  ],
+  "vi.copy-block": [
+    {
+      "keys": "/tls<Enter>",
+      "does": "go to the first line to copy"
+    },
+    {
+      "keys": "2yy",
+      "does": "copy two lines"
+    },
+    {
+      "keys": "G",
+      "does": "go to the last line"
+    },
+    {
+      "keys": "p",
+      "does": "paste below it"
+    }
+  ],
+  "vi.replace-everywhere": [
+    {
+      "keys": ":%s/staging/production/g<Enter>",
+      "does": "replace every match on every line"
+    }
+  ],
+  "vi.replace-in-range": [
+    {
+      "keys": ":5,6s/us-east/eu-west/<Enter>",
+      "does": "replace on lines 5 and 6"
+    }
+  ],
+  "vi.replace-paths": [
+    {
+      "keys": ":%s,/var/log/app,/data/logs,g<Enter>",
+      "does": "use commas as separators"
+    }
+  ],
+  "vi.repeat-change": [
+    {
+      "keys": "/old<Enter>",
+      "does": "find the first match"
+    },
+    {
+      "keys": "cwnew<Esc>",
+      "does": "change it"
+    },
+    {
+      "keys": "nn",
+      "does": "skip the second match"
+    },
+    {
+      "keys": ".",
+      "does": "repeat the change on the third"
+    }
+  ],
+  "vi.whole-word-by-hand": [
+    {
+      "keys": "cwdog<Esc>",
+      "does": "change the word under the cursor"
+    },
+    {
+      "keys": "G$",
+      "does": "go to the end of the last line"
+    },
+    {
+      "keys": "b",
+      "does": "go back to the start of its word"
+    },
+    {
+      "keys": ".",
+      "does": "repeat the change"
+    }
+  ],
+  "vi.join-lines": [
+    {
+      "keys": "/CMD<Enter>",
+      "does": "go to the first line"
+    },
+    {
+      "keys": "JJ",
+      "does": "pull up the next line twice"
+    }
+  ],
+  "vi.indent-lines": [
+    {
+      "keys": "/go<Enter>",
+      "does": "go to the first recipe line"
+    },
+    {
+      "keys": "2>>",
+      "does": "indent two lines"
+    }
+  ],
+  "vi.fix-yaml-indent": [
+    {
+      "keys": "9G",
+      "does": "go to line 9"
+    },
+    {
+      "keys": "0",
+      "does": "go to the first column"
+    },
+    {
+      "keys": "2x",
+      "does": "delete two spaces"
+    }
+  ],
+  "vi.trailing-comma": [
+    {
+      "keys": "/rep<Enter>",
+      "does": "go to the line"
+    },
+    {
+      "keys": "$",
+      "does": "go to its last character"
+    },
+    {
+      "keys": "x",
+      "does": "delete the comma"
+    }
+  ],
+  "vi.overwrite-mode": [
+    {
+      "keys": "/44<Enter>",
+      "does": "go to the digits that change"
+    },
+    {
+      "keys": "R00<Esc>",
+      "does": "type over them"
+    }
+  ],
+  "vi.toggle-case": [
+    {
+      "keys": "/False<Enter>",
+      "does": "find the first False"
+    },
+    {
+      "keys": "~",
+      "does": "lowercase its F"
+    },
+    {
+      "keys": "n~",
+      "does": "do the same for the next one"
+    },
+    {
+      "keys": "/True<Enter>",
+      "does": "find True; the search wraps around"
+    },
+    {
+      "keys": "~",
+      "does": "lowercase its T"
+    }
+  ],
+  "vi.delete-flag": [
+    {
+      "keys": "/--debug<Enter>",
+      "does": "go to the flag"
+    },
+    {
+      "keys": "df ",
+      "does": "delete through the next space"
+    }
+  ],
+  "vi.delete-to-mark": [
+    {
+      "keys": "/# BEGIN<Enter>",
+      "does": "go to one end"
+    },
+    {
+      "keys": "ma",
+      "does": "mark it as a"
+    },
+    {
+      "keys": "/# END<Enter>",
+      "does": "go to the other end"
+    },
+    {
+      "keys": "d'a",
+      "does": "delete through the mark"
+    }
+  ],
+  "vi.named-register": [
+    {
+      "keys": "G",
+      "does": "go to the good token line"
+    },
+    {
+      "keys": "\"ayy",
+      "does": "copy it into register a"
+    },
+    {
+      "keys": "/REPLACE<Enter>",
+      "does": "go to the placeholder; the search wraps around"
+    },
+    {
+      "keys": "2dd",
+      "does": "delete it and the obsolete line"
+    },
+    {
+      "keys": "k",
+      "does": "go up to the section header"
+    },
+    {
+      "keys": "\"ap",
+      "does": "paste from register a"
+    }
+  ],
+  "vi.read-file": [
+    {
+      "keys": "/resources<Enter>",
+      "does": "go to the line above the gap"
+    },
+    {
+      "keys": ":r limits.yaml<Enter>",
+      "does": "insert the file below it"
+    }
+  ],
+  "vi.backup-first": [
+    {
+      "keys": ":w db.conf.bak<Enter>",
+      "does": "write the backup"
+    },
+    {
+      "keys": "/100<Enter>",
+      "does": "find the old value"
+    },
+    {
+      "keys": "cw200<Esc>",
+      "does": "change it"
+    }
+  ],
+  "vi.patch-deployment": [
+    {
+      "keys": "/replicas<Enter>",
+      "does": "go to the replica count"
+    },
+    {
+      "keys": "$r3",
+      "does": "replace the last character"
+    },
+    {
+      "keys": "/1.4.2<Enter>",
+      "does": "find the tag"
+    },
+    {
+      "keys": "C1.5.0<Esc>",
+      "does": "change the rest of the line"
+    },
+    {
+      "keys": "jdd",
+      "does": "delete the next line"
+    },
+    {
+      "keys": "/debug<Enter>",
+      "does": "find the mode"
+    },
+    {
+      "keys": "cwlive<Esc>",
+      "does": "change it"
+    }
+  ]
+}

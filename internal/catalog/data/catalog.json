@@ -19561,6 +19561,1339 @@
         "bash",
         "solution.sh"
       ]
+    },
+    {
+      "id": "vi.change-word",
+      "revision": 1,
+      "track": "vi",
+      "title": "Change a port number in an environment file by searching for it and using cw on the value",
+      "objective": "In app.env change the port from 3000 to 8080. Leave the other settings alone.",
+      "brief": "Practice the edit you will make most often on a server: find a value and replace it. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn app.env change the port from 3000 to 8080. Leave the other settings alone.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: /text and Enter searches. cw changes from the cursor to the end of the word. Esc ends typing. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "search",
+        "change word"
+      ],
+      "hints": [
+        "Search for the old number. The cursor lands on its first digit.",
+        "With the cursor on the first digit, cw removes the number and lets you type the new one."
+      ],
+      "explanation": "cw works from the cursor to the end of the word, so put the cursor on the first character. BusyBox vi has no ciw, which would work from anywhere in the word.",
+      "reference_solution": "golf-vi-keys app.env '/3000<Enter>cw8080<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "app.env",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "app.env": "APP_ENV=production\nPORT=3000\nLOG_LEVEL=info\n"
+          },
+          "expected_files": {
+            "app.env": "APP_ENV=production\nPORT=8080\nLOG_LEVEL=info\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.change-to-quote",
+      "revision": 1,
+      "track": "vi",
+      "title": "Replace a quoted status message with ct when the ci command for quoted text is missing",
+      "objective": "In status.yaml change the message to \"All systems normal\". Keep both quotes.",
+      "brief": "Practice changing quoted text without the ci\" command, which BusyBox vi does not have. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn status.yaml change the message to \"All systems normal\". Keep both quotes.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: l moves right one character. ct\" changes everything up to the next quote and leaves the quote in place. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 3,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "search",
+        "change to character"
+      ],
+      "hints": [
+        "Search for the opening quote, then step inside it.",
+        "ct followed by a character changes up to, but not including, that character."
+      ],
+      "explanation": "ct\" stops before the closing quote. It replaces ci\" as long as you start on the first character inside the quotes.",
+      "reference_solution": "golf-vi-keys status.yaml '/\"<Enter>lct\"All systems normal<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "status.yaml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "status.yaml": "title: demo\nmessage: \"Service is down\"\nretry: true\n"
+          },
+          "expected_files": {
+            "status.yaml": "title: demo\nmessage: \"All systems normal\"\nretry: true\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.change-to-end",
+      "revision": 1,
+      "track": "vi",
+      "title": "Replace a logging level and the stale comment after it by changing the rest of the line",
+      "objective": "In server.yaml set log_level to info and remove the comment after it.",
+      "brief": "Practice replacing the rest of a line in one step. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn server.yaml set log_level to info and remove the comment after it.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: C changes from the cursor to the end of the line. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "change to end of line"
+      ],
+      "hints": [
+        "Move the cursor to the start of the old value first.",
+        "C deletes the rest of the line and starts typing."
+      ],
+      "explanation": "C is the quickest edit when everything after the cursor should go. D does the same without starting to type.",
+      "reference_solution": "golf-vi-keys server.yaml '/debug<Enter>Cinfo<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "server.yaml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "server.yaml": "server:\n  log_level: debug # TODO turn off after the incident\n  workers: 4\n"
+          },
+          "expected_files": {
+            "server.yaml": "server:\n  log_level: info\n  workers: 4\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.append-to-line",
+      "revision": 1,
+      "track": "vi",
+      "title": "Add an internal alias to the end of one hosts entry without moving to the end of the line",
+      "objective": "In hosts add the alias api.internal to the end of the 10.0.0.12 line, after a space.",
+      "brief": "Practice adding to a line without moving to its end first. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn hosts add the alias api.internal to the end of the 10.0.0.12 line, after a space.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: A moves to the end of the line and starts typing. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "append at end of line"
+      ],
+      "hints": [
+        "You only need to be somewhere on the right line.",
+        "A appends at the end of the line, wherever the cursor is."
+      ],
+      "explanation": "A combines $ and a. It works the same in every vi.",
+      "reference_solution": "golf-vi-keys hosts '/api<Enter>A api.internal<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "hosts",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "hosts": "127.0.0.1 localhost\n10.0.0.12 api\n10.0.0.13 db\n"
+          },
+          "expected_files": {
+            "hosts": "127.0.0.1 localhost\n10.0.0.12 api api.internal\n10.0.0.13 db\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.comment-line",
+      "revision": 1,
+      "track": "vi",
+      "title": "Turn off one SSH server setting by typing a comment marker at the start of its line",
+      "objective": "In sshd_config comment out the PermitRootLogin line by putting \"# \" in front of it.",
+      "brief": "Practice turning a setting off while keeping it for later. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn sshd_config comment out the PermitRootLogin line by putting \"# \" in front of it.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: I moves to the first text on the line and starts typing. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "insert at start of line"
+      ],
+      "hints": [
+        "Search takes you to the line. The column does not matter.",
+        "I inserts before the first character that is not a space."
+      ],
+      "explanation": "I is the mirror image of A. Together they reach both ends of a line without extra movement.",
+      "reference_solution": "golf-vi-keys sshd_config '/Root<Enter>I# <Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "sshd_config",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "sshd_config": "PasswordAuthentication no\nPermitRootLogin yes\nX11Forwarding no\n"
+          },
+          "expected_files": {
+            "sshd_config": "PasswordAuthentication no\n# PermitRootLogin yes\nX11Forwarding no\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.uncomment-line",
+      "revision": 1,
+      "track": "vi",
+      "title": "Enable one commented SSH server setting by deleting exactly the marker and its space",
+      "objective": "In sshd_config enable the Port setting by removing the \"# \" in front of it. Leave the other comments.",
+      "brief": "Practice deleting an exact number of characters. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn sshd_config enable the Port setting by removing the \"# \" in front of it. Leave the other comments.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: x deletes the character under the cursor. A number first repeats it. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "delete character",
+        "count"
+      ],
+      "hints": [
+        "Search for the comment marker together with the setting name so the cursor lands on the marker.",
+        "2x deletes two characters."
+      ],
+      "explanation": "Including \"# \" in the search puts the cursor on the characters you want to delete.",
+      "reference_solution": "golf-vi-keys sshd_config '/# Port<Enter>2x'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "sshd_config",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "sshd_config": "# Network\n# Port 2222\n# AddressFamily inet\n"
+          },
+          "expected_files": {
+            "sshd_config": "# Network\nPort 2222\n# AddressFamily inet\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.open-below",
+      "revision": 1,
+      "track": "vi",
+      "title": "Add a second nameserver directly below the existing one by opening a new line under it",
+      "objective": "In resolv.conf add the line \"nameserver 1.1.1.1\" directly below the existing nameserver line.",
+      "brief": "Practice adding a whole new line in the right place. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn resolv.conf add the line \"nameserver 1.1.1.1\" directly below the existing nameserver line.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: o opens a new line below the cursor and starts typing. O opens one above. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "open line below"
+      ],
+      "hints": [
+        "Go to the line that should come before the new one.",
+        "o creates the empty line for you, so do not press Enter."
+      ],
+      "explanation": "o saves you from moving to the end of the line and pressing Enter.",
+      "reference_solution": "golf-vi-keys resolv.conf '/name<Enter>onameserver 1.1.1.1<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "resolv.conf",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "resolv.conf": "search svc.cluster.local\nnameserver 10.96.0.10\noptions ndots:5\n"
+          },
+          "expected_files": {
+            "resolv.conf": "search svc.cluster.local\nnameserver 10.96.0.10\nnameserver 1.1.1.1\noptions ndots:5\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.open-above",
+      "revision": 1,
+      "track": "vi",
+      "title": "Add a missing shebang above the first line of a container entrypoint script with O",
+      "objective": "Make \"#!/bin/sh\" the first line of entrypoint.sh, above the existing lines.",
+      "brief": "Practice inserting above the first line, where o cannot reach. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nMake \"#!/bin/sh\" the first line of entrypoint.sh, above the existing lines.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: O opens a new line above the cursor and starts typing. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 1,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "open line above"
+      ],
+      "hints": [
+        "The cursor already starts on the first line.",
+        "O is the uppercase form of o, and it opens the line above."
+      ],
+      "explanation": "O is the direct way to add a new first line.",
+      "reference_solution": "golf-vi-keys entrypoint.sh 'O#!/bin/sh<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "entrypoint.sh",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "entrypoint.sh": "set -e\nexec \"$@\"\n"
+          },
+          "expected_files": {
+            "entrypoint.sh": "#!/bin/sh\nset -e\nexec \"$@\"\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.delete-lines",
+      "revision": 1,
+      "track": "vi",
+      "title": "Delete a three-line debug service from a Compose file with a count instead of visual mode",
+      "objective": "In compose.yaml remove the debug service and its two settings.",
+      "brief": "Practice deleting a block without visual mode, which BusyBox vi does not have. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn compose.yaml remove the debug service and its two settings.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: dd deletes the current line. A number first deletes that many lines. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "delete lines",
+        "count"
+      ],
+      "hints": [
+        "Go to the first line of the block and count its lines.",
+        "3dd deletes the current line and the two below it."
+      ],
+      "explanation": "Counts replace visual selection. If you miscount, u undoes the whole deletion.",
+      "reference_solution": "golf-vi-keys compose.yaml '/debug<Enter>3dd'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "compose.yaml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "compose.yaml": "services:\n  web:\n    image: web:1.4\n  debug:\n    image: tools:latest\n    tty: true\n  db:\n    image: postgres:17\n"
+          },
+          "expected_files": {
+            "compose.yaml": "services:\n  web:\n    image: web:1.4\n  db:\n    image: postgres:17\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.delete-range",
+      "revision": 1,
+      "track": "vi",
+      "title": "Delete a whole section of a routing file by giving its first and last line numbers",
+      "objective": "In routes.ini delete lines 3 to 6, the whole canary section.",
+      "brief": "Practice deleting lines by number, which is faster than counting for longer blocks. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn routes.ini delete lines 3 to 6, the whole canary section.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: :3,6d and Enter deletes lines 3 to 6. Ctrl-G shows the line you are on. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "ex range",
+        "delete lines"
+      ],
+      "hints": [
+        "A command that starts with : can take a first and last line number.",
+        "Put the range before d, as in :first,lastd."
+      ],
+      "explanation": "A range works from anywhere in the file. In a range, . is the current line and $ is the last line.",
+      "reference_solution": "golf-vi-keys routes.ini ':3,6d<Enter>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "routes.ini",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "routes.ini": "[defaults]\ntimeout=30\n[canary]\nweight=10\nregion=eu\nowner=ops\n[stable]\nweight=90\n"
+          },
+          "expected_files": {
+            "routes.ini": "[defaults]\ntimeout=30\n[stable]\nweight=90\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.delete-to-end-of-file",
+      "revision": 1,
+      "track": "vi",
+      "title": "Remove outdated notes from a runbook by deleting from a marker line to the end of the file",
+      "objective": "In runbook.md delete the \"--- old notes ---\" line and everything after it.",
+      "brief": "Practice cutting off the end of a file. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn runbook.md delete the \"--- old notes ---\" line and everything after it.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: G goes to the last line. dG deletes from the current line to the last one. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "delete with motion",
+        "end of file"
+      ],
+      "hints": [
+        "Go to the first line that should disappear.",
+        "d combines with a movement, and G moves to the last line."
+      ],
+      "explanation": "dG always works on whole lines, so the column does not matter.",
+      "reference_solution": "golf-vi-keys runbook.md '/--- old<Enter>dG'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "runbook.md",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "runbook.md": "# Runbook\nRestart the api pod.\nCheck the health endpoint.\n--- old notes ---\nCall the vendor.\nReboot the host.\nFile a ticket.\n"
+          },
+          "expected_files": {
+            "runbook.md": "# Runbook\nRestart the api pod.\nCheck the health endpoint.\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.move-lines",
+      "revision": 1,
+      "track": "vi",
+      "title": "Move a comment and its nginx location above another location by cutting and pasting lines",
+      "objective": "In nginx.conf move the \"# API first\" comment and the /api location above the \"location /\" line.",
+      "brief": "Practice cut and paste with plain vi keys. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn nginx.conf move the \"# API first\" comment and the /api location above the \"location /\" line.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: dd cuts lines. p pastes them below the cursor line and P pastes them above it. k moves up. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 3,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "cut",
+        "paste above"
+      ],
+      "hints": [
+        "Deleted lines are kept, so deleting them is also how you cut them.",
+        "After the cut, go up to the line that should follow the block and use P."
+      ],
+      "explanation": "In plain vi every delete is also a cut. A mapping that sends deletes to the black-hole register would break this habit.",
+      "reference_solution": "golf-vi-keys nginx.conf '/# API<Enter>2ddkP'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "nginx.conf",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "nginx.conf": "server {\n  listen 80;\n  location / { try_files $uri /index.html; }\n  # API first\n  location /api { proxy_pass http://api; }\n}\n"
+          },
+          "expected_files": {
+            "nginx.conf": "server {\n  listen 80;\n  # API first\n  location /api { proxy_pass http://api; }\n  location / { try_files $uri /index.html; }\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.duplicate-line",
+      "revision": 1,
+      "track": "vi",
+      "title": "Add a second upstream server by copying the existing line and editing one number in it",
+      "objective": "In upstream.conf add \"server 10.0.0.12:8080;\" directly below the existing server line, with the same indentation.",
+      "brief": "Practice making a new entry from an existing one instead of typing it. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn upstream.conf add \"server 10.0.0.12:8080;\" directly below the existing server line, with the same indentation.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: yy copies a line. p pastes it below. Search then finds the part to change. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 3,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "copy",
+        "paste below"
+      ],
+      "hints": [
+        "Copy the existing line and paste it directly below.",
+        "After the paste the cursor is on the new line, so the next search finds the number in the copy."
+      ],
+      "explanation": "yyp duplicates a line together with its indentation. It is safer than retyping a long line.",
+      "reference_solution": "golf-vi-keys upstream.conf '/server<Enter>yyp/11<Enter>cw12<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "upstream.conf",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "upstream.conf": "upstream api {\n  server 10.0.0.11:8080;\n}\n"
+          },
+          "expected_files": {
+            "upstream.conf": "upstream api {\n  server 10.0.0.11:8080;\n  server 10.0.0.12:8080;\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.copy-block",
+      "revision": 1,
+      "track": "vi",
+      "title": "Copy two client settings from the staging section to the production section at the end",
+      "objective": "In clients.ini copy the tls and retries lines from the staging section to the end of the file, so production has them too.",
+      "brief": "Practice copying several lines to a distant place. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn clients.ini copy the tls and retries lines from the staging section to the end of the file, so production has them too.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: 2yy copies two lines. G goes to the last line. p pastes below. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 3,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "copy lines",
+        "count",
+        "end of file"
+      ],
+      "hints": [
+        "yy takes a count, just as dd does.",
+        "Copy first, then go to the last line and paste."
+      ],
+      "explanation": "Copying does not change the file, so the original lines stay where they were.",
+      "reference_solution": "golf-vi-keys clients.ini '/tls<Enter>2yyGp'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "clients.ini",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "clients.ini": "[staging]\nhost=stage.internal\ntls=on\nretries=3\n\n[production]\nhost=prod.internal\n"
+          },
+          "expected_files": {
+            "clients.ini": "[staging]\nhost=stage.internal\ntls=on\nretries=3\n\n[production]\nhost=prod.internal\ntls=on\nretries=3\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.replace-everywhere",
+      "revision": 1,
+      "track": "vi",
+      "title": "Replace an environment name on every line of a settings file, including repeated matches",
+      "objective": "In settings.yaml replace every \"staging\" with \"production\".",
+      "brief": "Practice a replacement across the whole file. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn settings.yaml replace every \"staging\" with \"production\".\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: :%s/old/new/g and Enter replaces every match. % means all lines. g means every match on a line. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "substitute",
+        "whole file"
+      ],
+      "hints": [
+        "The last line has the word twice.",
+        "Without g, only the first match on each line changes."
+      ],
+      "explanation": "In Alpine, BusyBox vi matches the text literally. Vim treats it as a pattern, so there you must write a dot as \\. to match only a dot.",
+      "reference_solution": "golf-vi-keys settings.yaml ':%s/staging/production/g<Enter>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "settings.yaml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "settings.yaml": "bucket: staging-assets\nqueue: staging-jobs\nurl: https://staging.example.com/staging\n"
+          },
+          "expected_files": {
+            "settings.yaml": "bucket: production-assets\nqueue: production-jobs\nurl: https://production.example.com/production\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.replace-in-range",
+      "revision": 1,
+      "track": "vi",
+      "title": "Replace a region in one section of a file while the same value elsewhere stays unchanged",
+      "objective": "In regions.ini change us-east to eu-west in the replica section, lines 5 and 6. Leave the other sections alone.",
+      "brief": "Practice limiting a replacement to a few lines. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn regions.ini change us-east to eu-west in the replica section, lines 5 and 6. Leave the other sections alone.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: :5,6s/old/new/ and Enter replaces the first match on lines 5 and 6. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "substitute",
+        "ex range"
+      ],
+      "hints": [
+        "Use line numbers in place of the % sign.",
+        "The range goes directly before s."
+      ],
+      "explanation": "The same range syntax works for :d. Use it when % would change too much.",
+      "reference_solution": "golf-vi-keys regions.ini ':5,6s/us-east/eu-west/<Enter>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "regions.ini",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "regions.ini": "[primary]\nregion=us-east\nbackup=us-east\n[replica]\nregion=us-east\nbackup=us-east\n[archive]\nregion=us-east\n"
+          },
+          "expected_files": {
+            "regions.ini": "[primary]\nregion=us-east\nbackup=us-east\n[replica]\nregion=eu-west\nbackup=eu-west\n[archive]\nregion=us-east\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.replace-paths",
+      "revision": 1,
+      "track": "vi",
+      "title": "Replace a log directory in several paths by choosing a separator other than the slash",
+      "objective": "In paths.env replace every /var/log/app with /data/logs.",
+      "brief": "Practice a replacement whose text contains slashes. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn paths.env replace every /var/log/app with /data/logs.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: The character after s is the separator, so :%s,old,new,g uses commas. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "substitute",
+        "separator"
+      ],
+      "hints": [
+        "Slashes in the text clash with slashes as separators.",
+        "Pick a separator that the text does not contain, such as a comma."
+      ],
+      "explanation": "A different separator avoids writing \\/ for every slash. It works in Vim and sed too.",
+      "reference_solution": "golf-vi-keys paths.env ':%s,/var/log/app,/data/logs,g<Enter>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "paths.env",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "paths.env": "LOG_DIR=/var/log/app\nLOG_FILE=/var/log/app/app.log\nPID=/run/app.pid\n"
+          },
+          "expected_files": {
+            "paths.env": "LOG_DIR=/data/logs\nLOG_FILE=/data/logs/app.log\nPID=/run/app.pid\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.repeat-change",
+      "revision": 1,
+      "track": "vi",
+      "title": "Rename a node on the first and third match only by using n to move and a dot to repeat",
+      "objective": "In cluster.yaml change old-node to new-node for primary and witness. Leave standby as it is.",
+      "brief": "Practice deciding match by match which ones to change. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn cluster.yaml change old-node to new-node for primary and witness. Leave standby as it is.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: n goes to the next match. . repeats the last change. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 3,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "repeat",
+        "next match"
+      ],
+      "hints": [
+        "Make the first change with a search and cw.",
+        "Press n to move to the next match. Press . only on the matches you want to change."
+      ],
+      "explanation": "n and . give you a replacement that you confirm one match at a time. BusyBox vi has no confirm flag for :s.",
+      "reference_solution": "golf-vi-keys cluster.yaml '/old<Enter>cwnew<Esc>nn.'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "cluster.yaml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "cluster.yaml": "primary: old-node\nstandby: old-node\nwitness: old-node\n"
+          },
+          "expected_files": {
+            "cluster.yaml": "primary: new-node\nstandby: old-node\nwitness: new-node\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.whole-word-by-hand",
+      "revision": 1,
+      "track": "vi",
+      "title": "Change a short word without touching longer words when word-boundary patterns do not work",
+      "objective": "In flags.env change cat to dog in the first and last lines only. Leave category, concat and cat_food alone.",
+      "brief": "Practice replacing a whole word where \\< and \\> are not available. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn flags.env change cat to dog in the first and last lines only. Leave category, concat and cat_food alone.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: cw changes a word. G goes to the last line and $ to its end. b goes back to the start of a word. . repeats a change. :w and Enter saves.",
+      "difficulty": 3,
+      "minutes": 4,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "whole word",
+        "repeat",
+        "motions"
+      ],
+      "hints": [
+        "A whole-file replacement would damage the longer words. Edit the two places directly.",
+        "Change the first word, go to the last word of the file, and repeat the change with a dot."
+      ],
+      "explanation": "BusyBox vi in Alpine has no word-boundary pattern. For a few matches, moving to each one is safer than :%s.",
+      "reference_solution": "golf-vi-keys flags.env 'cwdog<Esc>G$b.'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "flags.env",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "flags.env": "cat=1\ncategory=tools\nconcat=no\ncat_food=yes\nlast=cat\n"
+          },
+          "expected_files": {
+            "flags.env": "dog=1\ncategory=tools\nconcat=no\ncat_food=yes\nlast=dog\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.join-lines",
+      "revision": 1,
+      "track": "vi",
+      "title": "Join a container command split over three lines into one line without editing spaces by hand",
+      "objective": "In Dockerfile put the CMD line and the two option lines below it on one line, separated by single spaces.",
+      "brief": "Practice joining lines without editing the spaces by hand. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn Dockerfile put the CMD line and the two option lines below it on one line, separated by single spaces.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: J joins the next line to this one. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "join lines"
+      ],
+      "hints": [
+        "Go to the first of the three lines.",
+        "J pulls up the next line and turns its indentation into one space. Press it once for each line you pull up."
+      ],
+      "explanation": "Repeat J instead of using a count. 3J joins three lines in Vim, but BusyBox vi joins one more.",
+      "reference_solution": "golf-vi-keys Dockerfile '/CMD<Enter>JJ'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "Dockerfile",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "Dockerfile": "FROM alpine\nCMD serve\n  --port 80\n  --quiet\nUSER app\n"
+          },
+          "expected_files": {
+            "Dockerfile": "FROM alpine\nCMD serve --port 80 --quiet\nUSER app\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.indent-lines",
+      "revision": 1,
+      "track": "vi",
+      "title": "Indent two Makefile recipe lines with real tabs so that make accepts them as commands",
+      "objective": "In Makefile indent the two go commands with one tab each. Make rejects a recipe line that does not start with a tab.",
+      "brief": "Practice shifting lines to the right. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn Makefile indent the two go commands with one tab each. Make rejects a recipe line that does not start with a tab.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: >> indents a line by one tab. A number first indents that many lines. << does the reverse. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "indent",
+        "count"
+      ],
+      "hints": [
+        "Go to the first recipe line.",
+        "2>> indents two lines."
+      ],
+      "explanation": "In BusyBox vi and in unconfigured Vim, >> adds a tab. A configured editor may add spaces, which breaks a Makefile.",
+      "reference_solution": "golf-vi-keys Makefile '/go<Enter>2>>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "Makefile",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "Makefile": "build:\ngo build ./...\ngo vet ./...\n\nclean:\n\trm -rf bin\n"
+          },
+          "expected_files": {
+            "Makefile": "build:\n\tgo build ./...\n\tgo vet ./...\n\nclean:\n\trm -rf bin\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.fix-yaml-indent",
+      "revision": 1,
+      "track": "vi",
+      "title": "Go straight to the line named in a YAML error and remove two spaces of extra indentation",
+      "objective": "kubectl reports an error on line 9 of pod.yaml. Remove two spaces from its indentation so it lines up with image.",
+      "brief": "Practice going straight to a line number from an error message. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nkubectl reports an error on line 9 of pod.yaml. Remove two spaces from its indentation so it lines up with image.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: 9G goes to line 9. 0 goes to its first column. 2x deletes two characters. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "go to line",
+        "delete character"
+      ],
+      "hints": [
+        "A number before G is a line number.",
+        "Go to the first column before deleting, so you remove spaces and not text."
+      ],
+      "explanation": "Most tools report a line number, so 9G or :9 is the quickest way there. The 0 matters because the first text on the line is not in the first column.",
+      "reference_solution": "golf-vi-keys pod.yaml '9G02x'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "pod.yaml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "pod.yaml": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: web\nspec:\n  containers:\n    - name: web\n      image: web:1.4\n        imagePullPolicy: Always\n"
+          },
+          "expected_files": {
+            "pod.yaml": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: web\nspec:\n  containers:\n    - name: web\n      image: web:1.4\n      imagePullPolicy: Always\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.trailing-comma",
+      "revision": 1,
+      "track": "vi",
+      "title": "Remove the comma after the last value of a JSON object by going to the end of the line",
+      "objective": "In app.json delete the comma after the last value, because JSON does not allow it there.",
+      "brief": "Practice editing the last character of a line. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn app.json delete the comma after the last value, because JSON does not allow it there.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: $ goes to the last character of the line. x deletes it. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 1,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "end of line",
+        "delete character"
+      ],
+      "hints": [
+        "Go to the replicas line.",
+        "$ puts the cursor on the comma."
+      ],
+      "explanation": "$ is a movement, so it also works after an operator: d$ is the same as D.",
+      "reference_solution": "golf-vi-keys app.json '/rep<Enter>$x'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "app.json",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "app.json": "{\n  \"name\": \"web\",\n  \"replicas\": 2,\n}\n"
+          },
+          "expected_files": {
+            "app.json": "{\n  \"name\": \"web\",\n  \"replicas\": 2\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.overwrite-mode",
+      "revision": 1,
+      "track": "vi",
+      "title": "Tighten a file mode in a shell script by typing over two digits without changing the width",
+      "objective": "In harden.sh change the mode 0644 to 0600.",
+      "brief": "Practice replacing characters without changing the length of the text. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn harden.sh change the mode 0644 to 0600.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: R types over existing text until Esc. r replaces one character and needs no Esc. :w and Enter saves.",
+      "difficulty": 1,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "overwrite"
+      ],
+      "hints": [
+        "Only two digits change. Put the cursor on the first of them.",
+        "R overwrites each character as you type."
+      ],
+      "explanation": "R keeps everything after the edit in the same column, which suits modes, dates and aligned tables.",
+      "reference_solution": "golf-vi-keys harden.sh '/44<Enter>R00<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "harden.sh",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "harden.sh": "chmod 0644 /etc/app/secret.key\nchown app /etc/app/secret.key\n"
+          },
+          "expected_files": {
+            "harden.sh": "chmod 0600 /etc/app/secret.key\nchown app /etc/app/secret.key\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.toggle-case",
+      "revision": 1,
+      "track": "vi",
+      "title": "Lowercase the first letter of three TOML values with a single key and repeated searches",
+      "objective": "In features.toml write the values True and False in lowercase on all three lines. TOML accepts only lowercase.",
+      "brief": "Practice a one-key edit that you can repeat. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn features.toml write the values True and False in lowercase on all three lines. TOML accepts only lowercase.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: ~ switches the case of the character under the cursor. Searches here are case sensitive. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 3,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "switch case",
+        "next match"
+      ],
+      "hints": [
+        "Only the first letter of each value is wrong.",
+        "The two False values are matches of one search. Handle True with another."
+      ],
+      "explanation": "~ changes one letter and moves right. It works the same in every vi.",
+      "reference_solution": "golf-vi-keys features.toml '/False<Enter>~n~/True<Enter>~'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "features.toml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "features.toml": "debug = False\nmetrics = True\ntracing = False\n"
+          },
+          "expected_files": {
+            "features.toml": "debug = false\nmetrics = true\ntracing = false\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.delete-flag",
+      "revision": 1,
+      "track": "vi",
+      "title": "Remove a debug flag from a start command by deleting through the space that follows it",
+      "objective": "In start.sh remove the --debug flag. Leave single spaces between the remaining words.",
+      "brief": "Practice deleting up to and including a character. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn start.sh remove the --debug flag. Leave single spaces between the remaining words.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: df followed by a character deletes through that character. dt stops before it. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "delete through character"
+      ],
+      "hints": [
+        "Search for the flag so the cursor is on its first dash.",
+        "df and a space deletes the flag together with the space after it."
+      ],
+      "explanation": "dw would stop after the dashes, because punctuation and letters count as separate words. df ignores word rules.",
+      "reference_solution": "golf-vi-keys start.sh '/--debug<Enter>df '\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "start.sh",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "start.sh": "#!/bin/sh\nexec java -jar app.jar --debug --port=8080\n"
+          },
+          "expected_files": {
+            "start.sh": "#!/bin/sh\nexec java -jar app.jar --port=8080\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.delete-to-mark",
+      "revision": 1,
+      "track": "vi",
+      "title": "Delete a long legacy block from a boot script by marking one end and moving to the other",
+      "objective": "In boot.sh delete everything from the \"# BEGIN legacy\" line through the \"# END legacy\" line.",
+      "brief": "Practice deleting a block without counting its lines. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn boot.sh delete everything from the \"# BEGIN legacy\" line through the \"# END legacy\" line.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: ma marks the current line as a. d'a deletes from the current line through the marked one. :w and Enter saves.",
+      "difficulty": 3,
+      "minutes": 3,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "marks",
+        "delete with motion"
+      ],
+      "hints": [
+        "Mark one end of the block, then move to the other end.",
+        "An apostrophe and the mark name is a movement by whole lines, so d'a deletes all lines between."
+      ],
+      "explanation": "Marks do the job of visual line mode. They also work in :'a,.d and with y to copy a block.",
+      "reference_solution": "golf-vi-keys boot.sh '/# BEGIN<Enter>ma/# END<Enter>d'\\''a'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "boot.sh",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "boot.sh": "#!/bin/sh\nset -e\n# BEGIN legacy\ncurl -s old.example.com/a\ncurl -s old.example.com/b\ncurl -s old.example.com/c\ncurl -s old.example.com/d\ncurl -s old.example.com/e\n# END legacy\nexec app\n"
+          },
+          "expected_files": {
+            "boot.sh": "#!/bin/sh\nset -e\nexec app\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.named-register",
+      "revision": 1,
+      "track": "vi",
+      "title": "Keep a copied token safe in a named register while you delete other lines, then paste it",
+      "objective": "In tokens.ini delete the obsolete line, then make the server token line identical to the client token line.",
+      "brief": "Practice keeping copied text while you delete other text. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn tokens.ini delete the obsolete line, then make the server token line identical to the client token line.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: \"ayy copies a line into register a. \"ap pastes from it. Deleting other lines does not change register a. :w and Enter saves.",
+      "difficulty": 3,
+      "minutes": 4,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "named register",
+        "copy",
+        "delete lines"
+      ],
+      "hints": [
+        "Copy the good line into a named register before you delete anything.",
+        "\"a before yy or p selects register a."
+      ],
+      "explanation": "A plain dd replaces what you copied with yy. A named register is not affected, so you can delete first and paste afterwards.",
+      "reference_solution": "golf-vi-keys tokens.ini 'G\"ayy/REPLACE<Enter>2ddk\"ap'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "tokens.ini",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "tokens.ini": "[server]\ntoken=REPLACE_ME\nobsolete=1\n[client]\ntoken=k3y-from-vault\n"
+          },
+          "expected_files": {
+            "tokens.ini": "[server]\ntoken=k3y-from-vault\n[client]\ntoken=k3y-from-vault\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.read-file",
+      "revision": 1,
+      "track": "vi",
+      "title": "Insert a prepared resource limits file into a deployment manifest below the right line",
+      "objective": "Insert the contents of limits.yaml into deploy.yaml directly below the \"resources:\" line. Do not change limits.yaml.",
+      "brief": "Practice bringing in a prepared snippet when you cannot paste from your own machine. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nInsert the contents of limits.yaml into deploy.yaml directly below the \"resources:\" line. Do not change limits.yaml.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: :r FILE and Enter inserts a file below the cursor line. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 2,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "read file"
+      ],
+      "hints": [
+        "Go to the line that should come before the inserted text.",
+        ":r takes a file name relative to the folder you started in."
+      ],
+      "explanation": ":r avoids a second editor window, which BusyBox vi does not have.",
+      "reference_solution": "golf-vi-keys deploy.yaml '/resources<Enter>:r limits.yaml<Enter>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "deploy.yaml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "deploy.yaml": "name: web\nresources:\nreplicas: 2\n",
+            "limits.yaml": "  limits:\n    memory: 256Mi\n"
+          },
+          "expected_files": {
+            "deploy.yaml": "name: web\nresources:\n  limits:\n    memory: 256Mi\nreplicas: 2\n",
+            "limits.yaml": "  limits:\n    memory: 256Mi\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.backup-first",
+      "revision": 1,
+      "track": "vi",
+      "title": "Write an unchanged backup copy from inside the editor before changing a database setting",
+      "objective": "Save an unchanged copy of db.conf as db.conf.bak, then change max_connections to 200 in db.conf.",
+      "brief": "Practice leaving a way back before you change a live file. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nSave an unchanged copy of db.conf as db.conf.bak, then change max_connections to 200 in db.conf.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: :w FILE and Enter writes a copy and keeps editing the original. :w and Enter saves.",
+      "difficulty": 2,
+      "minutes": 3,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "write copy",
+        "change word"
+      ],
+      "hints": [
+        "Write the copy before you change anything.",
+        ":w with a file name does not switch to that file."
+      ],
+      "explanation": "After :w db.conf.bak, a plain :w still saves db.conf.",
+      "reference_solution": "golf-vi-keys db.conf ':w db.conf.bak<Enter>/100<Enter>cw200<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "db.conf",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "db.conf": "max_connections=100\nshared_buffers=128MB\n"
+          },
+          "expected_files": {
+            "db.conf": "max_connections=200\nshared_buffers=128MB\n",
+            "db.conf.bak": "max_connections=100\nshared_buffers=128MB\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vi.patch-deployment",
+      "revision": 1,
+      "track": "vi",
+      "title": "Fix a deployment manifest from top to bottom with four small edits that each fit the change",
+      "objective": "In deploy.yaml set replicas to 3, change the image tag to 1.5.0, delete the command line, and change the MODE value from debug to live.",
+      "brief": "Practice combining the basic edits in one pass from top to bottom. This opens the vi from an Alpine container. It has no visual mode, no text objects such as ciw, and no redo. u undoes a change.\n\nIn deploy.yaml set replicas to 3, change the image tag to 1.5.0, delete the command line, and change the MODE value from debug to live.\n\nChange the workspace files to satisfy the objective. Extra files fail the exact tree check.\n\nKey reference: $ goes to the end of the line. r replaces one character. C changes to the end of the line. dd deletes a line. cw changes a word. :w and Enter saves.",
+      "difficulty": 3,
+      "minutes": 5,
+      "tools": [
+        "vi"
+      ],
+      "concepts": [
+        "search",
+        "replace character",
+        "change to end of line",
+        "delete lines",
+        "change word"
+      ],
+      "hints": [
+        "Work from top to bottom, one search for each edit.",
+        "A single digit needs only r. The tag is at the end of its line, so C fits."
+      ],
+      "explanation": "Each edit uses the smallest command that fits: r for one character, C for the rest of a line, dd for a line, and cw for a word.",
+      "reference_solution": "golf-vi-keys deploy.yaml '/replicas<Enter>$r3/1.4.2<Enter>C1.5.0<Esc>jdd/debug<Enter>cwlive<Esc>'\n",
+      "license": "MIT",
+      "author": "Original Driving Range curriculum draft, created for this repository. Executable audit required; no human editorial review claimed.",
+      "profile": "standard",
+      "entrypoint": "deploy.yaml",
+      "editor": "vi",
+      "validator": {
+        "kind": "tree",
+        "version": "1"
+      },
+      "fixtures": [
+        {
+          "name": "example",
+          "files": {
+            "deploy.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 1\n  template:\n    spec:\n      containers:\n        - name: web\n          image: registry.example.com/web:1.4.2\n          command: [\"sleep\", \"3600\"]\n          env:\n            - name: MODE\n              value: \"debug\"\n"
+          },
+          "expected_files": {
+            "deploy.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n        - name: web\n          image: registry.example.com/web:1.5.0\n          env:\n            - name: MODE\n              value: \"live\"\n"
+          }
+        }
+      ]
     }
   ],
   "schedule": [

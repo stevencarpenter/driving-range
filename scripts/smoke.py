@@ -87,14 +87,34 @@ def plain(state, *args):
     return subprocess.check_output([str(BINARY), "--state-dir", str(state), *args], text=True)
 
 
-def session(state, args, input_bytes, expected):
+def open_exercise(args, state):
+    """Play shows the exercise first and starts nothing until Enter."""
     terminal = Terminal(args, state)
     try:
+        terminal.wait_text(b"GOAL")
+        terminal.wait_text(b"c check   h hint")  # "Enter start" or "Enter resume"
+        assert b"Exit to check your work" not in terminal.output, "play skipped the exercise screen"
+        terminal.output = b""
+        terminal.send(b"\r")
         terminal.wait_text(b"Exit to check your work")
+        return terminal
+    except BaseException:
+        terminal.close()
+        raise
+
+
+def session(state, args, input_bytes, outcome, shows=None):
+    terminal = open_exercise(args, state)
+    try:
         terminal.resize(30, 100)
         terminal.send(input_bytes)
-        terminal.finish(expected)
-        return terminal.output
+        if shows:
+            terminal.wait_text(shows)
+        terminal.output = b""
+        terminal.send(b"exit\n")
+        terminal.wait_text(outcome)
+        terminal.send(b"q")
+        terminal.finish()
     finally:
         terminal.close()
 
@@ -116,23 +136,22 @@ def main():
             NVIM_APPNAME="golf-smoke",
         )
         try:
-            session(state, ["play", "search.error-records"], b"exit\n", 1)
+            session(state, ["play", "search.error-records"], b"", b"FAIL")
             first = json.loads(plain(state, "export"))["attempts"][0]
             assert first["status"] == "active", first
-            command = b"printf '%s\\n' \"grep '^ERROR' app.log\" > solution.sh\nexit\n"
-            session(state, ["play", first["id"]], command, 0)
+            command = b"printf '%s\\n' \"grep '^ERROR' app.log\" > solution.sh\n"
+            session(state, ["play", first["id"]], command, b"PASS")
             result = json.loads(plain(state, "export"))
             assert len(result["attempts"]) == 1 and len(result["sessions"]) == 2
             assert result["attempts"][0]["status"] == "solved"
             assert [c["result"]["outcome"] for c in result["checks"]] == ["fail", "pass"]
-            session(state, ["retry", first["id"]], b"exit\n", 1)
+            session(state, ["retry", first["id"]], b"", b"FAIL")
             attempts = json.loads(plain(state, "export"))["attempts"]
             assert len(attempts) == 2 and len({a["workspace"] for a in attempts}) == 2
-            terminal = Terminal(["play", "search.count-matches"], state)
+            terminal = open_exercise(["play", "search.count-matches"], state)
             try:
-                terminal.wait_text(b"Exit to check your work")
                 terminal.process.send_signal(signal.SIGTERM)
-                terminal.finish(1)
+                terminal.finish()
             finally:
                 terminal.close()
             interrupted = json.loads(plain(state, "export"))
@@ -178,13 +197,13 @@ def main():
                 terminal.wait_text(b"other text on the line should stay in place.")
                 terminal.output = b""
                 terminal.send(b"\x1b")
-                terminal.wait_text(b"F12 golf")
+                terminal.wait_text(b"F12 menu")
                 terminal.output = b""
                 terminal.send(b"\x1b[24~r")  # Reopen without requesting another hint.
                 terminal.wait_text(b"RESULT")
                 terminal.output = b""
                 terminal.send(b"\x1b")
-                terminal.wait_text(b"F12 golf")
+                terminal.wait_text(b"F12 menu")
                 for response in (b"n", b"y"):
                     terminal.output = b""
                     terminal.send(b"\x1b[24~v")
@@ -192,11 +211,11 @@ def main():
                     terminal.output = b""
                     terminal.send(response)
                     if response == b"y":
-                        terminal.wait_text(b"Reference solution:")
-                        terminal.wait_text(b"nvim --headless")
+                        terminal.wait_text(b"ONE WAY TO DO IT")
+                        terminal.wait_text(b"ciw8080<Esc>")
                         terminal.output = b""
                         terminal.send(b"\x1b")
-                    terminal.wait_text(b"F12 golf")
+                    terminal.wait_text(b"F12 menu")
                 terminal.send(b"Q")
                 terminal.wait_text(b"PASS")
                 terminal.send(b"q")
@@ -206,6 +225,42 @@ def main():
             results = json.loads(plain(state, "export"))
             solved = next(a for a in results["attempts"] if a["exercise_id"] == "vim.change-value" and a["status"] == "solved")
             assert solved["hint_level"] == 1 and solved["solution_revealed"], solved
+            # BusyBox vi runs in the checker image, and golf stops it after a pass.
+            terminal = Terminal(["play", "vi.change-word"], state)
+            try:
+                terminal.wait_text(b"c check   h hint")
+                terminal.output = b""
+                terminal.send(b"\r")
+                terminal.wait_text(b"PORT=3000")
+                for key in b"/3000\rcw8080\x1b:w\r":
+                    terminal.send(bytes([key]))
+                    time.sleep(0.15)  # vi reads a burst of input as one key.
+                terminal.send(b"\x1b[24~c")
+                terminal.wait_text(b"PASS")
+                terminal.output = b""
+                terminal.send(b"\r")
+                terminal.wait_text(b"ONE WAY TO DO IT")
+                terminal.send(b"q")
+                terminal.finish()
+            finally:
+                terminal.close()
+            results = json.loads(plain(state, "export"))
+            assert next(a for a in results["attempts"] if a["track"] == "vi")["status"] == "solved"
+            # Closing the terminal window must not leave the vi container running.
+            terminal = Terminal(["retry", "vi.change-word"], state)
+            try:
+                terminal.wait_text(b"c check   h hint")
+                terminal.output = b""
+                terminal.send(b"\r")
+                terminal.wait_text(b"PORT=3000")
+                terminal.process.send_signal(signal.SIGHUP)
+                terminal.finish()
+            finally:
+                terminal.close()
+            hung_up = next(a for a in json.loads(plain(state, "export"))["attempts"] if a["track"] == "vi" and a["status"] != "solved")
+            assert hung_up["status"] == "interrupted", hung_up
+            leftover = subprocess.check_output(["docker", "ps", "-aq", "--filter", "label=io.driving-range.attempt=" + hung_up["id"]], text=True)
+            assert not leftover, leftover
             zsh_config = state / "zsh"
             zsh_config.mkdir()
             # Host global zshrc may run compinit and consume scripted input.
@@ -216,9 +271,8 @@ def main():
             )
             PRACTICE_ENV["ZDOTDIR"] = str(zsh_config)
             for exercise in ("zsh.array-boundaries", "zsh.glob-qualifier"):
-                output = session(state, ["play", exercise], b"golf-zsh-config\nexit\n", 1)
-                assert b"GOLF_ZSH_CONFIG_LOADED" in output, output[-5000:]
-            print("PASS: shell failure/resume/retry, SIGTERM persistence, TUI resize, workbench hints/result reopening/reveal confirmation and native Neovim custom keybinding, zsh challenges with .zshrc alias, terminal restoration")
+                session(state, ["play", exercise], b"golf-zsh-config\n", b"FAIL", shows=b"GOLF_ZSH_CONFIG_LOADED")
+            print("PASS: shell failure/resume/retry, SIGTERM persistence, TUI resize, workbench hints/result reopening/reveal confirmation and native Neovim custom keybinding, BusyBox vi in the container, terminal hangup cleanup, zsh challenges with .zshrc alias, terminal restoration")
         finally:
             # IDs come exclusively from this test's temporary database.
             if (state / "driving-range.db").exists():

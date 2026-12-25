@@ -5,7 +5,8 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/stevencarpenter/driving-range/internal/model"
@@ -56,20 +57,24 @@ func (r *Runner) check(ctx context.Context, c model.Challenge, a model.Attempt, 
 		return model.CheckResult{}, errors.New("exercise has no fixtures")
 	}
 	result := model.CheckResult{Outcome: "pass", Summary: "All checks passed."}
+	// The checks below still run on an unchanged starter. Skipping them would
+	// let Audit accept an exercise whose starter already passes.
+	unchanged := false
 	switch c.Validator.Kind {
 	case "tree":
 		expected := c.Fixtures[0].ExpectedFiles
-		for name, want := range expected {
+		unchanged = maps.Equal(files, c.Fixtures[0].Files)
+		for _, name := range slices.Sorted(maps.Keys(expected)) {
 			actual, ok := files[name]
 			if !ok {
 				result.Details = append(result.Details, "Missing file: "+SafeText(name))
-			} else if actual != want {
-				result.Details = append(result.Details, fmt.Sprintf("%s: expected %s; got %s", SafeText(name), preview(want), preview(actual)))
+			} else if want := expected[name]; actual != want {
+				result.Details = append(result.Details, SafeText(name)+" differs:\n"+lineDiff(want, actual))
 			}
 		}
-		for name := range files {
+		for _, name := range slices.Sorted(maps.Keys(files)) {
 			if _, ok := expected[name]; !ok {
-				result.Details = append(result.Details, "Unexpected file: "+SafeText(name))
+				result.Details = append(result.Details, "Unexpected file: "+SafeText(name)+" (delete it; this exercise allows no extra files)")
 			}
 		}
 	case "stdout":
@@ -82,15 +87,16 @@ func (r *Runner) check(ctx context.Context, c model.Challenge, a model.Attempt, 
 			result.Details = append(result.Details, "Write your submission to "+SafeText(name))
 			break
 		}
+		unchanged = onlyComments(script)
 		argv := c.SubmissionArgv
-		for _, fixture := range c.Fixtures {
-			out, code, err := r.fixtureCommand(ctx, a, fixture, map[string]string{name: script}, argv)
+		for i, fixture := range c.Fixtures {
+			out, stderr, code, err := r.fixtureCommand(ctx, a, fixture, map[string]string{name: script}, argv)
 			if err != nil {
 				return model.CheckResult{}, err
 			}
 			if code != 0 || out != fixture.ExpectedStdout {
 				result.ExitCode = code
-				result.Details = append(result.Details, fmt.Sprintf("%s: exit %d; expected %s; got %s", SafeText(fixture.Name), code, preview(fixture.ExpectedStdout), preview(out)))
+				result.Details = append(result.Details, outputFeedback(i, fixture, out, stderr, code))
 			}
 		}
 	case "commands":
@@ -100,37 +106,47 @@ func (r *Runner) check(ctx context.Context, c model.Challenge, a model.Attempt, 
 		// Each semantic check gets an independent snapshot. The candidate's repository
 		// configuration and hooks never run on the host or affect another check.
 		for _, check := range c.Validator.Checks {
-			out, code, err := r.fixtureCommand(ctx, a, model.Fixture{Files: files}, nil, check.Argv)
+			out, _, code, err := r.fixtureCommand(ctx, a, model.Fixture{Files: files}, nil, check.Argv)
 			if err != nil {
 				return model.CheckResult{}, err
 			}
 			if code != check.ExitCode || out != check.ExpectedStdout {
 				result.ExitCode = code
-				result.Details = append(result.Details, fmt.Sprintf("%s: expected exit %d and %s; got exit %d and %s", SafeText(check.Name), check.ExitCode, preview(check.ExpectedStdout), code, preview(out)))
+				detail := "Not satisfied yet: " + SafeText(check.Name)
+				// Exit 1 is how these checks say no; anything else is a clue.
+				if code != check.ExitCode && code != 1 {
+					detail += fmt.Sprintf(" (exit %d, expected %d)", code, check.ExitCode)
+				}
+				if out != check.ExpectedStdout && out != "" {
+					detail += "\n" + lineDiff(check.ExpectedStdout, out)
+				}
+				result.Details = append(result.Details, detail)
 			}
 		}
 	default:
 		return model.CheckResult{}, fmt.Errorf("unsupported validator %q", c.Validator.Kind)
 	}
 	if len(result.Details) > 0 {
-		sort.Strings(result.Details)
 		if len(result.Details) > 20 {
 			result.Details = append(result.Details[:20], "Additional differences omitted.")
 		}
 		result.Outcome = "fail"
-		result.Summary = "The result does not match the exercise yet."
+		result.Summary = "Not there yet."
+		if unchanged {
+			result.Summary, result.Details = untouched(c)
+		}
 	}
 	return result, nil
 }
 
-func (r *Runner) fixtureCommand(ctx context.Context, parent model.Attempt, fixture model.Fixture, submission map[string]string, argv []string) (stdout string, code int, resultErr error) {
+func (r *Runner) fixtureCommand(ctx context.Context, parent model.Attempt, fixture model.Fixture, submission map[string]string, argv []string) (stdout, stderr string, code int, resultErr error) {
 	if len(argv) == 0 {
-		return "", -1, errors.New("empty validation command")
+		return "", "", -1, errors.New("empty validation command")
 	}
 	id := rand.Text()
 	a := model.Attempt{ID: id, Workspace: "golf-check-" + id, EnvironmentID: parent.EnvironmentID}
 	if _, err := r.ensureVolume(ctx, a); err != nil {
-		return "", -1, err
+		return "", "", -1, err
 	}
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -141,17 +157,17 @@ func (r *Runner) fixtureCommand(ctx context.Context, parent model.Attempt, fixtu
 	}()
 	container, err := r.create(ctx, a, false)
 	if err != nil {
-		return "", -1, err
+		return "", "", -1, err
 	}
 	if err = r.populate(ctx, container, fixture.Files); err != nil {
-		return "", -1, err
+		return "", "", -1, err
 	}
 	if err = r.setup(ctx, container, fixture.Setup); err != nil {
-		return "", -1, err
+		return "", "", -1, err
 	}
 	if len(submission) > 0 {
 		if err = r.populate(ctx, container, submission); err != nil {
-			return "", -1, err
+			return "", "", -1, err
 		}
 	}
 	bounded, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -159,22 +175,15 @@ func (r *Runner) fixtureCommand(ctx context.Context, parent model.Attempt, fixtu
 	status := "/tmp/golf-status-" + rand.Text()
 	// Validation never runs inside the workbench, so the shims stay off.
 	args := completionArgs(container, status, false, argv, false)
-	out, _, err := docker(bounded, nil, args...)
+	out, stderr, err := docker(bounded, nil, args...)
 	if bounded.Err() != nil {
-		return "", -1, fmt.Errorf("validation command exceeded deadline: %w", bounded.Err())
+		return "", "", -1, fmt.Errorf("validation command exceeded deadline: %w", bounded.Err())
 	}
 	if err != nil {
-		return "", -1, err
+		return "", "", -1, err
 	}
 	code, err = containerStatus(container, status)
-	return string(out), code, err
-}
-
-func preview(s string) string {
-	if len(s) > 256 {
-		s = s[:256] + "..."
-	}
-	return fmt.Sprintf("%q", s)
+	return string(out), stderr, code, err
 }
 
 // Audit requires a failing baseline and a passing executable reference solution.

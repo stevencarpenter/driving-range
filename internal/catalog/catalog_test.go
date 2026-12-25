@@ -56,7 +56,7 @@ func TestBundledCatalogAndFrozenSchedule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Current()) != 600 || len(c.All()) != 611 {
+	if len(c.Current()) != 631 || len(c.All()) != 642 {
 		t.Fatalf("got %d exercises, %d revisions", len(c.Current()), len(c.All()))
 	}
 	for _, ch := range c.All() {
@@ -87,7 +87,7 @@ func TestBundledCatalogAndFrozenSchedule(t *testing.T) {
 			}
 		}
 	}
-	wantCounts := map[string]int{"vim": 100, "search": 100, "shell": 100, "sed": 25, "awk": 100, "fd": 20, "find": 25, "git": 35, "jj": 30, "python": 35, "zsh": 20, "fzf": 10}
+	wantCounts := map[string]int{"vim": 100, "search": 100, "shell": 100, "sed": 25, "awk": 100, "fd": 20, "find": 25, "git": 35, "jj": 30, "python": 35, "zsh": 20, "fzf": 10, "vi": 31}
 	if !maps.Equal(counts, wantCounts) {
 		t.Errorf("track counts %v, want %v", counts, wantCounts)
 	}

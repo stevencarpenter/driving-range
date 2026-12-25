@@ -2,12 +2,14 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/stevencarpenter/driving-range/internal/app"
 	"github.com/stevencarpenter/driving-range/internal/model"
 )
 
@@ -90,5 +92,63 @@ func TestPlainOutputSanitizesTerminalControls(t *testing.T) {
 	}
 	if !strings.Contains(got, "\n\t") {
 		t.Fatal("readable whitespace removed")
+	}
+}
+
+func TestCommandsDefaultToTheLatestUnfinishedAttempt(t *testing.T) {
+	dir := t.TempDir()
+	s, err := app.Open(dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id, err := nextUp(s, ""); err != nil || !strings.HasPrefix(id, "vim.") {
+		t.Fatalf("first exercise: %q %v", id, err)
+	}
+	if id, err := nextUp(s, "awk"); err != nil || !strings.HasPrefix(id, "awk.") {
+		t.Fatalf("first awk exercise: %q %v", id, err)
+	}
+	c, err := s.Catalog.Find("python.json-lines", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Store.CreateAttempt(model.Attempt{ID: "mine", ExerciseID: c.ID, Revision: c.Revision, Track: c.Track, Profile: c.Profile, ValidatorVersion: c.Validator.Version, Status: "active", CreatedAt: time.Now().UTC()}); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := nextUp(s, ""); err != nil || id != "mine" {
+		t.Fatalf("unfinished work is not resumed: %q %v", id, err)
+	}
+	if id, err := nextUp(s, "awk"); err != nil || !strings.HasPrefix(id, "awk.") {
+		t.Fatalf("another track was resumed: %q %v", id, err)
+	}
+	// Choosing reports why and creates nothing; Enter in the terminal UI does.
+	start, err := chooseExercise(context.Background(), s, "", false)
+	if err != nil || start.AttemptID != "mine" || start.Challenge.ID != c.ID || !strings.Contains(start.Origin, "unfinished") {
+		t.Fatalf("resume: %+v %v", start, err)
+	}
+	start, err = chooseExercise(context.Background(), s, "awk", false)
+	if err != nil || start.AttemptID != "" || start.Challenge.Track != "awk" || !strings.Contains(start.Origin, "next unsolved") {
+		t.Fatalf("next in track: %+v %v", start, err)
+	}
+	if _, err = chooseExercise(context.Background(), s, "no.such-exercise", false); err == nil {
+		t.Fatal("accepted an unknown exercise")
+	}
+	if attempts, err := s.Store.Attempts(); err != nil || len(attempts) != 1 {
+		t.Fatalf("choosing an exercise created attempts: %d %v", len(attempts), err)
+	}
+	var out bytes.Buffer
+	if id, err := currentAttempt(s, &out, nil, "usage"); err != nil || id != "mine" || !strings.Contains(out.String(), "python.json-lines") {
+		t.Fatalf("default attempt: %q %q %v", id, out.String(), err)
+	}
+	if id, err := currentAttempt(s, &out, []string{"other"}, "usage"); err != nil || id != "other" {
+		t.Fatalf("explicit attempt: %q %v", id, err)
+	}
+	if err = s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// Destructive commands never guess their target.
+	for _, args := range [][]string{{"abandon", "--yes"}, {"forget", "--yes"}, {"reveal"}} {
+		if err := run(append([]string{"--state-dir", dir}, args...), &out); err == nil {
+			t.Fatalf("%v accepted without a target or confirmation", args)
+		}
 	}
 }

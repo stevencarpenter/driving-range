@@ -390,8 +390,8 @@ func TestSavedAttemptAndErrorPresentation(t *testing.T) {
 	m.records = []model.Progress{{Attempt: model.Attempt{ID: "id", ExerciseID: "shell.task-00", Revision: 1, Status: "solved"}}}
 	m.openChallenge(m.service.Catalog.Challenges[0], nil, today)
 	m, cmd := press(m, "enter")
-	if cmd != nil || m.busy || !strings.Contains(m.notice, "preserved") {
-		t.Fatal("completed attempt was relaunched")
+	if cmd != nil || m.busy || m.challenge.ID != "shell.task-01" || m.attemptID != "" {
+		t.Fatal("enter on a completed attempt must open the next exercise without relaunching")
 	}
 	m.busy = true
 	updated, _ := m.Update(operationMsg{err: errors.New("save session: disk full")})
@@ -484,7 +484,7 @@ func TestExternalAssistanceCannotBeUnmarked(t *testing.T) {
 		t.Fatal("assistance was not recorded")
 	}
 	m, cmd = press(m, "x")
-	if cmd != nil || !strings.Contains(m.notice, "remains recorded") {
+	if cmd != nil || !strings.Contains(m.notice, "already recorded") {
 		t.Fatal("repeated mark did not preserve the recorded assistance")
 	}
 	if strings.Contains(m.notice, "false") || strings.Contains(helpText, "unmark") || strings.Contains(m.exerciseView(), "Toggle") {

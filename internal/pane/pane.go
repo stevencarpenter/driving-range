@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -161,10 +163,18 @@ func (s *Session) Resize(width, height int) error {
 // on the containing style rather than trusting the string's own dimensions.
 func (s *Session) Render() string { return s.emu.Render() }
 
-// Cursor reports the child's cursor position in cells and visibility.
-func (s *Session) Cursor() (int, int, bool) {
+// Cursor returns the child's cursor position in cells, shape and blinking, or
+// nil while the child hides it. Editors use the shape to show their mode.
+func (s *Session) Cursor() *tea.Cursor {
+	if !s.cursorVisible.Load() {
+		return nil
+	}
 	p := s.emu.CursorPosition()
-	return p.X, p.Y, s.cursorVisible.Load()
+	style, blink := s.emu.CursorStyle()
+	c := tea.NewCursor(p.X, p.Y)
+	// Both packages number the shapes block, underline, bar.
+	c.Shape, c.Blink = tea.CursorShape(style), blink
+	return c
 }
 
 // Wait blocks until the child exits and returns its error.
@@ -179,6 +189,17 @@ func (s *Session) Wait() error {
 		}
 	})
 	return s.waitErr
+}
+
+// hangupGrace bounds how long a child may ignore Hangup before it is killed.
+const hangupGrace = 2 * time.Second
+
+// Hangup ends the child the way closing its terminal window would. Interactive
+// shells ignore SIGTERM, and killing an editor outright strands its swap file.
+func (s *Session) Hangup() {
+	s.cmd.Process.Signal(syscall.SIGHUP)
+	// Killing a process that has already been waited for is a no-op.
+	time.AfterFunc(hangupGrace, func() { s.cmd.Process.Kill() })
 }
 
 // Close releases the pseudo-terminal and stops a child that is still running.

@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"time"
 
@@ -103,6 +104,58 @@ func nativeShell(c model.Challenge) string {
 	return exercise
 }
 
+// shellBanner lists the commands that work in this session. Checks and hints
+// need the embedded pane; leaving the shell checks the work in either mode.
+func (r *Runner) shellBanner(c model.Challenge) string {
+	var commands []string
+	if c.SubmissionFile != "" {
+		commands = append(commands, "golf-edit: open "+c.SubmissionFile)
+	}
+	if r.workbench {
+		commands = append(commands, "golf-check: test it", "golf-hint")
+	}
+	commands = append(commands, "golf-brief")
+	banner := strings.Join(commands, " | ") + "\nExit to check your work."
+	if !r.workbench {
+		// Nothing else shows this once the exercise owns the whole terminal.
+		banner = c.Instruction() + "\n" + banner
+	}
+	return banner
+}
+
+// writeHelpers refreshes the brief and commands on every launch, so an attempt
+// started by an older golf gains the current ones when it is resumed. The
+// player's files directory is never touched.
+func (r *Runner) writeHelpers(c model.Challenge, a model.Attempt) error {
+	root, err := r.openNativeDirectory(a)
+	if err != nil {
+		return err
+	}
+	if root == nil {
+		return errors.New("native workspace is missing")
+	}
+	defer root.Close()
+	if err = root.WriteFile("brief.txt", []byte(c.FullBrief()), 0600); err != nil {
+		return err
+	}
+	if err = root.MkdirAll("bin", 0700); err != nil {
+		return err
+	}
+	if err = root.WriteFile("bin/golf-brief", []byte("#!/bin/sh\ncat -- \"$GOLF_BRIEF_FILE\"\n"), 0700); err != nil {
+		return err
+	}
+	for _, name := range []string{"golf-check", "golf-hint", "golf-edit"} {
+		body, err := runtimefiles.Files.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		if err = root.WriteFile("bin/"+name, body, 0700); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (r *Runner) prepareNative(ctx context.Context, c model.Challenge, a model.Attempt) (*Session, error) {
 	argv := []string{c.Editor, "-i"}
 	switch c.Editor {
@@ -117,7 +170,7 @@ func (r *Runner) prepareNative(ctx context.Context, c model.Challenge, a model.A
 		return nil, fmt.Errorf("install %s on your host to practice: %w", filepath.Base(argv[0]), err)
 	}
 	if c.Editor != "nvim" && c.Editor != "vim" {
-		argv = append([]string{"/bin/sh", "-c", "printf 'Driving Range. Run golf-brief for the exercise. Exit to check your work.\\n'; exec \"$@\"", "golf"}, argv...)
+		argv = append([]string{"/bin/sh", "-c", `printf '%s\n' "$1"; shift; exec "$@"`, "golf", r.shellBanner(c)}, argv...)
 	}
 	dir, err := r.nativeDirectory(a)
 	if err != nil {
@@ -165,33 +218,21 @@ func (r *Runner) prepareNative(ctx context.Context, c model.Challenge, a model.A
 		if err = os.WriteFile(filepath.Join(stage, "owner"), []byte(a.ID), 0600); err != nil {
 			return nil, err
 		}
-		if err = os.WriteFile(filepath.Join(stage, "brief.txt"), []byte(c.Brief), 0600); err != nil {
-			return nil, err
-		}
-		if err = os.Mkdir(filepath.Join(stage, "bin"), 0700); err != nil {
-			return nil, err
-		}
-		if err = os.WriteFile(filepath.Join(stage, "bin", "golf-brief"), []byte("#!/bin/sh\ncat -- \"$GOLF_BRIEF_FILE\"\n"), 0700); err != nil {
-			return nil, err
-		}
-		for _, name := range []string{"golf-check", "golf-hint"} {
-			body, err := runtimefiles.Files.ReadFile(name)
-			if err != nil {
-				return nil, err
-			}
-			if err = os.WriteFile(filepath.Join(stage, "bin", name), body, 0700); err != nil {
-				return nil, err
-			}
-		}
 		dir = filepath.Join(r.nativeRoot, a.Workspace)
 		if err = os.Rename(stage, dir); err != nil {
 			return nil, err
 		}
 	}
+	if err = r.writeHelpers(c, a); err != nil {
+		return nil, fmt.Errorf("write exercise helpers: %w", err)
+	}
 	lifetime, cancel := context.WithTimeout(ctx, time.Hour)
 	cmd := exec.CommandContext(lifetime, argv[0], argv[1:]...)
 	cmd.Dir = filepath.Join(dir, "files")
 	cmd.Env = append(cmd.Environ(), "PATH="+filepath.Join(dir, "bin")+string(os.PathListSeparator)+os.Getenv("PATH"), "GOLF_BRIEF_FILE="+filepath.Join(dir, "brief.txt"), "GOLF_WORKBENCH="+workbenchEnv(r.workbench))
+	if c.SubmissionFile != "" {
+		cmd.Env = append(cmd.Env, "GOLF_ANSWER_FILE="+filepath.Join(dir, "files", filepath.FromSlash(c.SubmissionFile)))
+	}
 	s := &Session{runner: r, challenge: c, ctx: lifetime, cancel: cancel, started: time.Now(), directory: dir, command: cmd}
 	return s, nil
 }

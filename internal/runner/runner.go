@@ -39,9 +39,12 @@ type Runner struct {
 	workbench bool
 }
 type Report struct {
-	Available bool   `json:"available"`
-	ImageID   string `json:"image_id"`
-	Message   string `json:"message"`
+	Available    bool   `json:"available"`
+	ImageID      string `json:"image_id"`
+	Message      string `json:"message"`
+	ImageMissing bool
+	// HasVi is false for an image built before it included BusyBox vi.
+	HasVi bool `json:"has_vi"`
 }
 type Session struct {
 	runner         *Runner
@@ -59,6 +62,7 @@ type Session struct {
 	cleanupErr     error
 	directory      string
 	command        *exec.Cmd
+	stopped        bool
 }
 
 func New(image string) *Runner {
@@ -77,11 +81,17 @@ func (r *Runner) Doctor(ctx context.Context) (Report, error) {
 	if _, _, err := docker(ctx, nil, "version", "--format", "{{.Server.Version}}"); err != nil {
 		return Report{Message: "Docker daemon is unavailable: " + err.Error()}, nil
 	}
-	out, _, err := docker(ctx, nil, "image", "inspect", "--format", "{{.Id}}", r.image)
+	out, _, err := docker(ctx, nil, "image", "inspect", "--format", "{{.Id}} {{json .Config}}", r.image)
 	if err != nil {
-		return Report{Message: "Runtime image is missing. Run golf setup."}, nil
+		return Report{Message: "Runtime image is missing. Run golf setup.", ImageMissing: true}, nil
 	}
-	return Report{Available: true, ImageID: strings.TrimSpace(string(out)), Message: "Isolated Linux runtime is ready."}, nil
+	// A template that names Labels fails outright on an image without any.
+	id, raw, _ := strings.Cut(strings.TrimSpace(string(out)), " ")
+	var config struct{ Labels map[string]string }
+	if err = json.Unmarshal([]byte(raw), &config); err != nil {
+		return Report{}, fmt.Errorf("read runtime image: %w", err)
+	}
+	return Report{Available: true, ImageID: id, HasVi: config.Labels["io.driving-range.vi"] == "busybox", Message: "Isolated Linux runtime is ready."}, nil
 }
 
 // BuildImage uses an embedded context; setup also works from an installed binary.
@@ -206,7 +216,7 @@ func (r *Runner) CleanupContainers(ctx context.Context, attempts []model.Attempt
 }
 
 func (r *Runner) Prepare(ctx context.Context, c model.Challenge, a model.Attempt) (*Session, error) {
-	if r.nativeRoot != "" {
+	if r.nativeRoot != "" && c.Editor != model.EditorVi {
 		return r.prepareNative(ctx, c, a)
 	}
 	if len(c.Fixtures) == 0 {
@@ -265,6 +275,8 @@ func (s *Session) Command() *exec.Cmd {
 	switch s.challenge.Editor {
 	case "nvim", "vim":
 		argv = []string{"nvim", "--clean", "-i", "NONE", "--cmd", "set nomodeline", "--", s.challenge.Entrypoint}
+	case model.EditorVi:
+		argv = []string{"vi", s.challenge.Entrypoint}
 	case "zsh":
 		argv = []string{"zsh", "-f"}
 	default:
@@ -275,6 +287,11 @@ func (s *Session) Command() *exec.Cmd {
 	return exec.CommandContext(s.ctx, "docker", completionArgs(s.container, s.statusFile, true, argv, s.runner.workbench)...)
 }
 
+// Stopped records that golf ended the child at the player's request. Ending the
+// Docker client leaves no exit status in the container, and none is needed.
+// Call it before Finish.
+func (s *Session) Stopped() { s.stopped = true }
+
 func (s *Session) Finish(childErr error) model.SessionResult {
 	s.once.Do(func() {
 		if s.stopCleanup != nil {
@@ -283,7 +300,7 @@ func (s *Session) Finish(childErr error) model.SessionResult {
 		interrupted := s.ctx.Err() != nil || errors.Is(childErr, context.Canceled) || errors.Is(childErr, context.DeadlineExceeded)
 		s.cancel()
 		code := exitCode(childErr)
-		if s.directory == "" && s.commandStarted && !interrupted && childErr == nil {
+		if s.directory == "" && s.commandStarted && !s.stopped && !interrupted && childErr == nil {
 			var err error
 			code, err = containerStatus(s.container, s.statusFile)
 			if err != nil {

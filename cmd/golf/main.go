@@ -140,7 +140,7 @@ func run(args []string, out io.Writer) error {
 		}
 		assignment, ok := cat.Today(now, track)
 		if !ok {
-			fmt.Fprintf(out, "No published daily for %s on %s (UTC). Practice is available with golf list %s.\n", track, now.UTC().Format("2006-01-02"), track)
+			fmt.Fprintf(out, "No published daily for %s on %s (UTC). Run golf play %s for your next exercise.\n", track, now.UTC().Format("2006-01-02"), track)
 			return nil
 		}
 		ch, e := cat.Resolve(assignment)
@@ -275,90 +275,30 @@ func run(args []string, out io.Writer) error {
 	defer cancel()
 	switch command {
 	case "play", "retry":
-		if len(args) != 1 {
-			return fmt.Errorf("usage: golf %s EXERCISE_OR_ATTEMPT", command)
+		if len(args) > 1 || command == "retry" && len(args) == 0 {
+			return errors.New("usage: golf play [TRACK|EXERCISE|ATTEMPT] or golf retry EXERCISE_OR_ATTEMPT")
 		}
 		if !isTerminal(os.Stdin) || !isTerminal(os.Stdout) {
 			return errors.New("play needs an interactive terminal; use show, list, history, or check for plain output")
 		}
-		terminalState, err := term.GetState(os.Stdin.Fd())
+		id := ""
+		if len(args) == 1 {
+			id = args[0]
+		}
+		start, err := chooseExercise(ctx, s, id, command == "retry")
 		if err != nil {
-			return fmt.Errorf("save terminal mode: %w", err)
+			return err
 		}
-		var a model.Attempt
-		var assignment *model.Assignment
-		id := args[0]
-		if id == "today" {
-			track := s.Config.Track
-			if track == "" {
-				track = "vim"
-			}
-			v, ok := s.Catalog.Today(time.Now(), track)
-			if !ok {
-				return errors.New("daily schedule has expired; select an exercise with golf list")
-			}
-			assignment = &v
-			id = v.ExerciseID
+		if *classic {
+			s.Config.Classic = true
 		}
-		if assignment != nil {
-			attempts, e := s.Store.Attempts()
-			if e != nil {
-				return e
-			}
-			a = latestAssignment(attempts, *assignment)
-		} else if prior, e := s.Store.Attempt(id); e == nil {
-			a = prior
-			id = prior.ExerciseID
-		} else {
-			last, e := s.Latest(id)
-			if e != nil {
-				return e
-			}
-			if last != nil {
-				a = *last
-			}
-		}
-		if command == "retry" || a.ID == "" || a.Status == "solved" || a.Status == "abandoned" {
-			retryOf := ""
-			if command == "retry" {
-				retryOf = a.ID
-			}
-			a, err = s.NewAttempt(ctx, id, assignment, retryOf)
-			if err != nil {
-				return err
-			}
-		}
-		ch, e := s.Catalog.Find(a.ExerciseID, a.Revision)
-		if e != nil {
-			return e
-		}
-		printBrief(out, ch)
-		fmt.Fprintln(out, "Attempt:", a.ID)
-		play, e := s.Prepare(ctx, a.ID)
-		if e != nil {
-			return e
-		}
-		cmd := play.Command()
-		cmd.Stdin = os.Stdin
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-		childErr := cmd.Run()
-		// A canceled child process can exit before restoring its terminal.
-		restoreErr := term.Restore(os.Stdin.Fd(), terminalState)
-		result, e := s.Finish(ctx, play, childErr)
-		printResult(out, result)
-		if e != nil || restoreErr != nil {
-			return errors.Join(e, restoreErr)
-		}
-		if result.Outcome != "pass" {
-			return errors.New("workspace preserved; resume with golf play " + a.ID)
-		}
-		return nil
+		return tui.RunExercise(s, start)
 	case "check":
-		if len(args) != 1 {
-			return errors.New("usage: golf check ATTEMPT")
+		id, e := currentAttempt(s, out, args, "usage: golf check [ATTEMPT]")
+		if e != nil {
+			return e
 		}
-		result, e := s.Check(ctx, args[0])
+		result, e := s.Check(ctx, id)
 		printResult(out, result)
 		if e != nil {
 			return e
@@ -368,19 +308,25 @@ func run(args []string, out io.Writer) error {
 		}
 		return nil
 	case "hint":
-		if len(args) != 1 {
-			return errors.New("usage: golf hint ATTEMPT")
+		id, e := currentAttempt(s, out, args, "usage: golf hint [ATTEMPT]")
+		if e != nil {
+			return e
 		}
-		v, e := s.Hint(args[0])
+		v, e := s.Hint(id)
 		if e == nil {
 			fmt.Fprintln(out, safe(v))
 		}
 		return e
 	case "reveal":
-		if len(args) != 2 || args[1] != "--yes" {
-			return errors.New("revealing marks an active attempt as assisted; use golf reveal ATTEMPT --yes")
+		const revealUsage = "revealing marks an active attempt as assisted; use golf reveal [ATTEMPT] --yes"
+		if len(args) == 0 || args[len(args)-1] != "--yes" {
+			return errors.New(revealUsage)
 		}
-		v, e := s.Reveal(args[0])
+		id, e := currentAttempt(s, out, args[:len(args)-1], revealUsage)
+		if e != nil {
+			return e
+		}
+		v, e := s.Reveal(id)
 		if e == nil {
 			fmt.Fprintln(out, safe(v))
 		}
@@ -462,10 +408,130 @@ func run(args []string, out io.Writer) error {
 	}
 }
 
+// chooseExercise resolves a play or retry argument to the exercise the terminal
+// UI opens on, and says why. Only retry creates an attempt here; otherwise the
+// player reads the exercise first and Enter creates it.
+func chooseExercise(ctx context.Context, s *app.Service, id string, retry bool) (tui.Start, error) {
+	var start tui.Start
+	picked := !retry && (id == "" || slices.Contains(s.Catalog.Tracks(), id))
+	if picked {
+		var err error
+		if id, err = nextUp(s, id); err != nil {
+			return start, err
+		}
+	}
+	if id == "today" {
+		track := s.Config.Track
+		if track == "" {
+			track = "vim"
+		}
+		daily, ok := s.Catalog.Today(time.Now(), track)
+		if !ok {
+			return start, errors.New("no shared daily is published for today; run golf play for your next exercise")
+		}
+		start.Assignment = &daily
+		id = daily.ExerciseID
+	}
+	var a model.Attempt
+	if start.Assignment != nil {
+		attempts, err := s.Store.Attempts()
+		if err != nil {
+			return start, err
+		}
+		a = latestAssignment(attempts, *start.Assignment)
+	} else if prior, err := s.Store.Attempt(id); err == nil {
+		a = prior
+		id = prior.ExerciseID
+	} else {
+		last, err := s.Latest(id)
+		if err != nil {
+			return start, err
+		}
+		if last != nil {
+			a = *last
+		}
+	}
+	var err error
+	switch {
+	case retry:
+		if a, err = s.NewAttempt(ctx, id, start.Assignment, a.ID); err != nil {
+			return start, err
+		}
+		start.Origin = "new attempt, earlier result kept"
+	case a.ID == "" || a.Status == "solved" || a.Status == "abandoned":
+		switch {
+		case picked:
+			start.Origin = "your next unsolved exercise"
+		case a.Status == "solved":
+			start.Origin = "solved before, Enter starts a new attempt"
+		}
+		if start.Assignment != nil {
+			start.Challenge, err = s.Catalog.Resolve(*start.Assignment)
+		} else {
+			start.Challenge, err = s.Catalog.Find(id, 0)
+		}
+		return start, err
+	default:
+		start.Origin = "your unfinished exercise"
+	}
+	start.AttemptID = a.ID
+	if a.AssignmentDate != "" {
+		start.Assignment = &model.Assignment{Date: a.AssignmentDate, Track: a.Track, ExerciseID: a.ExerciseID, Revision: a.Revision, Seed: a.Seed}
+	}
+	start.Challenge, err = s.Catalog.Find(a.ExerciseID, a.Revision)
+	return start, err
+}
+
+// nextUp chooses what a bare golf play opens: the unfinished attempt worked on
+// most recently, or else the next unsolved exercise in the track.
+func nextUp(s *app.Service, track string) (string, error) {
+	a, err := s.Unfinished(track)
+	if err != nil {
+		return "", err
+	}
+	if a != nil {
+		return a.ID, nil
+	}
+	if track == "" {
+		track = s.Config.Track
+	}
+	if track == "" {
+		track = "vim"
+	}
+	c, err := s.NextExercise(track)
+	if err != nil {
+		return "", err
+	}
+	if c == nil {
+		return "", fmt.Errorf("every %s exercise is solved; choose another track: %s", track, strings.Join(s.Catalog.Tracks(), ", "))
+	}
+	return c.ID, nil
+}
+
+// currentAttempt resolves an optional attempt argument. Without one it uses
+// the latest unfinished attempt and names it, so the target is never a guess.
+func currentAttempt(s *app.Service, out io.Writer, args []string, usage string) (string, error) {
+	if len(args) > 1 {
+		return "", errors.New(usage)
+	}
+	if len(args) == 1 {
+		return args[0], nil
+	}
+	a, err := s.Unfinished("")
+	if err != nil {
+		return "", err
+	}
+	if a == nil {
+		return "", errors.New("no unfinished exercise; start one with golf play")
+	}
+	fmt.Fprintln(out, "Exercise:", a.ExerciseID)
+	return a.ID, nil
+}
+
 func overview(out io.Writer, cat *catalog.Catalog) error {
 	fmt.Fprintln(out, "Driving Range | daily terminal practice | local history")
 	fmt.Fprintf(out, "%d exercises across %s\n", len(cat.Current()), strings.Join(cat.Tracks(), ", "))
-	fmt.Fprintln(out, "Run golf in an interactive terminal for the TUI.\nPlain commands: golf today, golf list, golf show EXERCISE, golf history.\nRun golf doctor to check the runtime; golf setup builds it explicitly.")
+	fmt.Fprintln(out, "Run golf in an interactive terminal for the TUI, or golf play for your next exercise.\nPlain commands: golf list, golf show EXERCISE, golf history.\nRun golf doctor to check the runtime; golf setup builds it explicitly.")
 	return nil
 }
 
@@ -491,7 +557,7 @@ func safe(s string) string {
 	}, s)
 }
 func printBrief(out io.Writer, ch model.Challenge) {
-	fmt.Fprintf(out, "%s\n%s | about %d minutes | %s\n\n%s\n\n%s\n", safe(ch.Title), ch.Track, ch.Minutes, strings.Join(ch.Tools, ", "), safe(ch.Objective), safe(ch.Brief))
+	fmt.Fprintf(out, "%s\n%s | about %d minutes | %s\n\n%s\n", safe(ch.Title), ch.Track, ch.Minutes, strings.Join(ch.Tools, ", "), safe(ch.FullBrief()))
 }
 func printResult(out io.Writer, r model.CheckResult) {
 	fmt.Fprintf(out, "%s: %s\n", safe(r.Outcome), safe(r.Summary))
@@ -503,29 +569,40 @@ func printResult(out io.Writer, r model.CheckResult) {
 func usage(w io.Writer) {
 	fmt.Fprintln(w, `golf [--state-dir DIR] [--plain] [--classic] [COMMAND]
 
+Start here
   golf                              Open the terminal UI
-  golf --classic                    Open the terminal UI, exercises take the
-                                    whole terminal instead of a pane
-  today [TRACK] [YYYY-MM-DD]         Read a published daily
+  setup                             Build the checker runtime (once, needs Docker)
+  play                              Open your last exercise, or the next one
+  play TRACK                        The same, within one track such as vim or awk
+
+While practicing (ATTEMPT defaults to your latest unfinished exercise)
+  check [ATTEMPT]                   Validate and retain the result
+  hint [ATTEMPT]                    Reveal the next hint
+  reveal [ATTEMPT] --yes            Reveal a solution and record assistance
+
+Browse
   list [FILTER]                     Browse exercises
   show EXERCISE                     Read the brief
-  play EXERCISE_OR_ATTEMPT           Start or resume in the real tool
-  retry EXERCISE_OR_ATTEMPT          Create a separate attempt
-  check ATTEMPT                     Validate and retain the result
-  hint ATTEMPT                      Reveal the next hint
-  reveal ATTEMPT --yes               Reveal a solution and record assistance
-  abandon ATTEMPT --yes              Finish an attempt without deleting history
+  today [TRACK] [YYYY-MM-DD]        Read a published daily
+  play EXERCISE_OR_ATTEMPT          Open a specific exercise
+  retry EXERCISE_OR_ATTEMPT         Create a separate attempt
+
+History
   history                           Print local performance records
   share ATTEMPT                     Print a spoiler-free result
-  export [--format json|csv]         Export history to stdout
+  export [--format json|csv]        Export history to stdout
          [--output FILE]            Write a new export file
-  config [track|theme VALUE]         Inspect or change settings
+  abandon ATTEMPT --yes             Finish an attempt without deleting history
+  forget ATTEMPT --yes              Permanently delete one finished attempt
+
+Maintain
+  config [track|theme VALUE]        Inspect or change settings
   doctor                            Check Docker and cached image
-  setup                             Explicitly build the isolated runtime
   update                            Build and install upstream @latest
   audit [--solutions] [--track NAME] Check metadata or real reference solutions
-  forget ATTEMPT --yes               Permanently delete one finished attempt
   version                           Print the build version
+  golf --classic                    Open the terminal UI, exercises take the
+                                    whole terminal instead of a pane
 
 Practice uses your native tools and dotfiles; Docker prepares and checks files. No account or
 telemetry is required. Update requires Go and network access. An expired daily

@@ -4,7 +4,7 @@ Sharpen your terminal skills with short, practical challenges in your real edito
 
 **Driving Range** is a local-first TUI named `golf`. Practice Vim, search, shell scripting, text processing, Git, jj, and Python. Correctness comes first; hints, explanations, retries, and history export require no account. Your tools and dotfiles stay yours.
 
-**Pre-release: 600 exercises across 12 tracks.** Vim/Neovim, search/regex, Bash/core CLI, and awk each have 100 exercises. Today offers the next unfinished exercise for every track; fixed shared assignments cover a ten-day preview. See [the curriculum](docs/CURRICULUM.md) and [recorded validation evidence](docs/LAUNCH_AUDIT.md).
+**Pre-release: 631 exercises across 13 tracks.** Vim/Neovim, search/regex, Bash/core CLI, and awk each have 100 exercises. The `vi` track practices the BusyBox `vi` found in small containers. Today offers the next unfinished exercise for every track; fixed shared assignments cover a ten-day preview. See [the curriculum](docs/CURRICULUM.md) and [recorded validation evidence](docs/LAUNCH_AUDIT.md).
 
 [Get started](#quick-start) · [Install or upgrade](#installation-and-upgrades) · [Practice](#practice) · [Vim key cheat sheet](https://stevencarpenter.github.io/driving-range/) · [Contribute](CONTRIBUTING.md) · [Author exercises](docs/AUTHORING.md) · [Security](SECURITY.md) · [License](#license)
 
@@ -34,13 +34,14 @@ These preserve the existing `GOPRIVATE` value without changing global Go configu
 
 Add `export PATH="$HOME/.local/bin:$PATH"` to your shell configuration to keep `golf` available in new terminals. Go's [@latest query](https://go.dev/ref/mod#version-queries) prefers the highest stable release, falls back to the highest prerelease if no stable release exists, and selects an untagged build from the default branch if neither exists. The executable includes the exercise catalog. No checkout or `just` is needed to run the application.
 
-Install the Docker CLI and start a Docker-compatible Linux engine. Install the native tools for your chosen exercises, such as `nvim`, `rg`, or `fzf`. Vim exercises launch `nvim`; Bash and zsh exercises need their respective shells. Prepare the checker runtime once, then launch:
+Install the Docker CLI and start a Docker-compatible Linux engine. Install the native tools for your chosen exercises, such as `nvim`, `rg`, or `fzf`. Vim exercises launch `nvim`; `vi` exercises use the BusyBox `vi` in the checker runtime and need nothing installed; Bash and zsh exercises need their respective shells. Prepare the checker runtime once, then launch:
 
 ```sh
 golf setup
-golf doctor
 golf
 ```
+
+`golf play` skips the menus: it opens the exercise you last worked on, or the next unsolved one. `golf play awk` does the same within one track. You see the goal, where the answer goes, and the target result first; press `Enter` to start.
 
 Pull upstream application and exercise changes into the installed executable:
 
@@ -48,11 +49,13 @@ Pull upstream application and exercise changes into the installed executable:
 golf update
 ```
 
-`setup` explicitly downloads the runtime's build inputs. Install and start your Docker engine first; on macOS it needs a Linux VM. `doctor` and Settings' **Check Docker runtime** check daemon access and image presence. They do not start a container or check native tools. A missing editor or shell reports an install error when practice starts; other missing utilities report errors inside your shell. The exercise catalog and Docker build context are embedded in the binary, so an installed binary also supports `setup`. Fixture preparation and checking work offline after the image is built. Native tools or plugins may still use the network.
+`setup` explicitly downloads the runtime's build inputs. If you start an exercise before running it, the TUI offers to build the runtime and then opens the exercise. Install and start your Docker engine first; on macOS it needs a Linux VM. `golf doctor` and Settings' **Check Docker runtime** check daemon access and image presence. They do not start a container or check native tools. A missing editor or shell reports an install error when practice starts; other missing utilities report errors inside your shell. The exercise catalog and Docker build context are embedded in the binary, so an installed binary also supports `setup`. Fixture preparation and checking work offline after the image is built. Native tools or plugins may still use the network.
 
 Practice launches your installed Neovim or an interactive shell with your normal environment. Exercises that teach the shell itself use that shell; otherwise your `SHELL` is preferred. Your dotfiles, Neovim plugins and keybindings, shell aliases, and tool configuration load normally. `HOME`, `XDG_*`, `NVIM_APPNAME`, and `ZDOTDIR` are inherited. Native practice has your normal host permissions and network access.
 
-Docker prepares fixtures and checks results with Debian Linux tools. The base image digest, jj archive hashes, and selected security-fix package versions are pinned; other Debian package versions resolve at build time. Each attempt records the checker image ID. Native tool versions and configuration are not pinned; host utilities can differ from the Linux checker, particularly on macOS.
+The `vi` track is the exception. It opens Alpine's BusyBox `vi` inside the isolated container, with no configuration, visual mode, text objects, or redo, which is what a shell in a small Kubernetes pod gives you. `golf play vi` starts the next one. A runtime built before this track existed has no BusyBox `vi`, so golf offers to rebuild it when you start a `vi` exercise. To practice the Vim track without your configuration instead, set `NVIM_APPNAME` to a name that has no configuration directory, for example `NVIM_APPNAME=bare golf play vim`.
+
+Docker prepares fixtures and checks results with Debian Linux tools. The Debian and Alpine image digests and jj archive hashes are pinned; Debian package versions resolve at build time. Each attempt records the checker image ID. Native tool versions and configuration are not pinned; host utilities can differ from the Linux checker, particularly on macOS.
 
 ## Practice
 
@@ -62,32 +65,37 @@ Today shows an exercise for each track, its state, and your progress. An unfinis
 
 Golf loads saved history before exercises can open. If the initial read fails, press `r` to retry or `q` to quit.
 
-1. Open an exercise and read its success conditions. The pane shows the objective and at most the brief's opening line, not the full instructions.
-2. Press `Enter` to launch its real editor or shell. It runs in a pane with the objective on a band above it, and keeps its normal keybindings.
-3. Save and exit Neovim with `:wq`, or exit the exercise shell with `exit`. Golf checks the result and saves it.
-4. Resume after a failed check, request a hint with `h`, or create a separate attempt with `r`. After passing, `n` opens the next unsolved exercise in the same track.
+1. Open an exercise. It shows the goal, where your answer goes, and the target result.
+2. Press `Enter` to launch its real editor or shell. It runs in a pane with the goal and answer location on a band above it, and keeps its normal keybindings.
+3. Check without leaving: run `golf-check` in a shell exercise, or save with `:w` and press `F12`, `c` in Neovim or `vi`. A failed check lists missing and extra lines, and what the script printed to stderr.
+4. After a pass, press `Enter` to save the result and finish, then `Enter` again for the next unsolved exercise in the track.
 
-While the embedded exercise pane has focus, golf reserves `F12` to open a palette: `c` check, `h` hint, `v` request reveal, `r` reopen the latest result, `b` collapse or expand the brief band, `q` quit golf, `Esc` return to the exercise. Other key presses are forwarded to the child; while the palette is open, its next key is handled by golf. Your terminal or tmux may intercept keys before golf receives them.
+Most shell exercises check a file, not the commands you type at the prompt. `golf-edit` opens that file in `VISUAL`, `EDITOR`, or an installed `nvim`, `vim`, or `vi`.
+
+You can also exit the editor or shell normally; golf then runs the final check. Resume a failed exercise with `Enter`, request a hint with `h`, or create a separate attempt with `r`.
+
+While the embedded exercise pane has focus, golf reserves `F12` to open a palette: `c` check, `h` hint, `g` read the full brief, `v` request reveal, `r` reopen the latest result, `b` collapse or expand the brief band, `q` quit golf, `Esc` return to the exercise. Other key presses are forwarded to the child; while the palette is open, its next key is handled by golf. Your terminal or tmux may intercept keys before golf receives them.
 
 Pasted text goes to the focused exercise, preserving bracketed paste when the child enables it. Paste also works in Library search. Result panels, the palette, and confirmations consume paste without sending it to the child.
 
-`golf-check` and `golf-hint` request the same actions from the embedded exercise prompt. An interim check records a result without finishing the attempt; exiting the child runs the final check. Save editor changes before checking. Complete hints, check details, solutions, and errors open in a scrollable result panel. Use `j/k` or arrows, `PgUp/PgDn`, and `Home/End` to read it; `Esc` returns keyboard focus to the exercise. Reopen the latest response with `F12`, then `r`. Revealing requires `y` to confirm that assistance will be recorded; `n` or `Esc` cancels. While a result panel or confirmation is open, golf consumes its keys and hides the child cursor. The child continues running.
+`golf-check` and `golf-hint` request the same actions from the embedded exercise prompt. An interim check records a result without finishing the attempt. Pressing `Enter` on a passing result closes the child, and any exit runs the final check. Save editor changes before checking. Complete hints, check details, solutions, and errors open in a scrollable result panel. Use `j/k` or arrows, `PgUp/PgDn`, and `Home/End` to read it; `Enter` or `Esc` returns keyboard focus to the exercise, except that `Enter` finishes after a pass. Reopen the latest response with `F12`, then `r`. Revealing requires `y` to confirm that assistance will be recorded; `n` or `Esc` cancels. While a result panel or confirmation is open, golf consumes its keys and hides the child cursor. The child continues running.
 
-`golf --classic` opens the TUI with full-terminal exercise handoff instead of the embedded pane. `golf play EXERCISE_OR_ATTEMPT` always uses full-terminal handoff. In either case, `golf-check` and `golf-hint` are unavailable; exit the child to check. The TUI also attempts full-terminal handoff if pane startup fails.
+`golf --classic` opens the TUI with full-terminal exercise handoff instead of the embedded pane. `golf --classic play` does the same for one exercise. In that mode, `golf-check` and `golf-hint` are unavailable; exit the child to check. The TUI also attempts full-terminal handoff if pane startup fails.
 
-In shell exercises, `golf-brief` prints the complete active brief. Output exercises require a reusable submission in `solution.sh`, or `solution.py` for Python. The checker runs that file with the declared interpreter: Bash, zsh, or Python. Follow the brief even when your interactive shell differs. The checker replays only the submitted file against fresh fixtures; commands typed only at the prompt and auxiliary files you create are not replayed. File-editing exercises check exact file contents and reject extra files. Repository-state exercises check Git or jj state; some jj exercises instead submit reusable report scripts.
+In shell exercises, `golf-brief` prints the complete active brief and the expected result. Output exercises require a reusable submission in `solution.sh`, or `solution.py` for Python. The checker runs that file with the declared interpreter: Bash, zsh, or Python. Follow the brief even when your interactive shell differs. The checker replays only the submitted file against fresh fixtures; commands typed only at the prompt and auxiliary files you create are not replayed. File-editing exercises check exact file contents and reject extra files. Repository-state exercises check Git or jj state; some jj exercises instead submit reusable report scripts.
 
-On the exercise detail screen, `v` requests the explanation and reference solution with confirmation. Revealing an active attempt records assistance. External assistance can also be recorded with `x`; assistance remains recorded for that attempt. Finished attempts are immutable. Retrying creates a new attempt and preserves the prior result and workspace.
+On the exercise detail screen, `v` shows a worked solution and why it works, after confirmation. Revealing an active attempt records assistance. External assistance can also be recorded with `x`; assistance remains recorded for that attempt. Finished attempts are immutable. Retrying creates a new attempt and preserves the prior result and workspace.
 
 New practice and `golf list` offer the latest revision of each exercise. Saved attempts and published daily assignments retain their exact revision. See the [revision contract](docs/AUTHORING.md#content-contract) for authoring details.
 
 ### Included exercises
 
-The embedded catalog contains **600 unique exercises across 12 tracks**, stored as 611 revision definitions. Reference audits include retained revisions; practice counts each exercise once.
+The embedded catalog contains **631 unique exercises across 13 tracks**, stored as 642 revision definitions. Reference audits include retained revisions; practice counts each exercise once.
 
 | Tracks | Exercises | Daily assignments |
 | --- | --- | --- |
 | Vim | 100 | 10 fixed preview assignments; additional practice |
+| BusyBox `vi` | 31 | Practice |
 | Search (`rg`, regex, `grep`) | 100 | 10 fixed preview assignments; additional practice |
 | Bash/core CLI | 100 | 10 fixed preview assignments; additional practice |
 | `awk` | 100 | Practice |
@@ -121,7 +129,7 @@ golf play vim.change-value
 
 `list` uses one case-insensitive substring filter across IDs, tracks, titles, tools, and concepts. `golf list search` includes the search track and matching exercises in other tracks. `golf list rg` is also a substring query, not an exact tool or track selector. Unlike TUI search, CLI `list` does not support history-status or difficulty filters.
 
-`play` and `retry` require an interactive terminal. `list`, `show`, `today`, and the plain overview work without Docker or stored history. For the following commands, replace `ATTEMPT` with an ID from `golf history`:
+`play` and `retry` open the TUI on one exercise, so they require an interactive terminal. `list`, `show`, `today`, and the plain overview work without Docker or stored history. For the following commands, replace `ATTEMPT` with an ID from `golf history`:
 
 ```sh
 golf history
@@ -131,6 +139,8 @@ golf check ATTEMPT
 golf hint ATTEMPT
 golf reveal ATTEMPT --yes
 ```
+
+`check`, `hint`, and `reveal` use your most recently practiced unfinished attempt when you omit `ATTEMPT`, and print its exercise ID. `retry`, `share`, `abandon`, and `forget` always need one.
 
 `play ATTEMPT` resumes unfinished work. For a solved or abandoned attempt, it starts a new attempt at the latest exercise revision. `retry ATTEMPT` preserves the original revision, assignment, seed, and checker image in a separate attempt.
 
@@ -150,7 +160,7 @@ State defaults to `~/.local/state/driving-range` on both macOS and Linux. `XDG_S
 
 Elapsed exercise time accumulates across foreground tool sessions, including thinking time. Setup, menu navigation, and validation are excluded. An unobserved session after a crash has unknown duration; the application does not invent missing time. Personal bests group attempts by exercise revision, seed, checker image, validator, profile, and assistance. They do not fingerprint your native tool versions or dotfiles, so configuration changes can affect comparisons.
 
-Native workspaces live in `workspaces/ATTEMPT_WORKSPACE/files` under the state directory, separate from SQLite history. Saved edits stay there after exit or interruption. Initial fixtures also have attempt-owned Docker volumes. Returning from a native tool checks the local files, including additions and deletions, in fresh Docker containers. Startup stops leftover containers belonging to unfinished attempts before marking unclosed sessions interrupted. If Docker is unavailable, the TUI shows a recovery warning and still permits browsing exercises, progress, and settings. Execution retries cleanup before launching or checking work. Start Docker, then use `golf play ATTEMPT` to resume. Read-only history and export remain available while another process owns the writer lock.
+Native workspaces live in `workspaces/ATTEMPT_WORKSPACE/files` under the state directory, separate from SQLite history. Saved edits stay there after exit or interruption. Initial fixtures also have attempt-owned Docker volumes. `vi` exercises are edited in that volume and have no native workspace. Returning from a native tool checks the local files, including additions and deletions, in fresh Docker containers. Startup stops leftover containers belonging to unfinished attempts before marking unclosed sessions interrupted. If Docker is unavailable, the TUI shows a recovery warning and still permits browsing exercises, progress, and settings. Execution retries cleanup before launching or checking work. Start Docker, then use `golf play ATTEMPT` and press `Enter` to resume. Read-only history and export remain available while another process owns the writer lock.
 
 An exercise session lasts at most one hour. Native editors and shells run on your host; they are not sandboxed. Fixture setup, reference audits, and validation containers have no network, host bind mounts, or Docker socket. They use a non-root user, a read-only root filesystem, dropped capabilities, and no privilege escalation. Docker resource limits apply to those containers. Local snapshots reject links and special files and enforce the same size limits as Docker snapshots. See [SECURITY.md](SECURITY.md) for boundaries and recovery checks.
 
