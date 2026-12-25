@@ -84,7 +84,7 @@ Pasted text goes to the focused exercise, preserving bracketed paste when the ch
 
 In shell exercises, `golf-brief` prints the complete active brief and the expected result. Output exercises require a reusable submission in `solution.sh`, or `solution.py` for Python. The checker runs that file with the declared interpreter: Bash, zsh, or Python. Follow the brief even when your interactive shell differs. The checker replays only the submitted file against fresh fixtures; commands typed only at the prompt and auxiliary files you create are not replayed. File-editing exercises check exact file contents and reject extra files. Repository-state exercises check Git or jj state; some jj exercises instead submit reusable report scripts.
 
-On the exercise detail screen, `v` shows a worked solution and why it works, after confirmation. Revealing an active attempt records assistance. External assistance can also be recorded with `x`; assistance remains recorded for that attempt. Finished attempts are immutable. Retrying creates a new attempt and preserves the prior result and workspace.
+On the exercise detail screen, `v` shows a worked solution and why it works, after confirmation. Some exercises show one or two other ways that are as good. Revealing an active attempt records assistance. External assistance can also be recorded with `x`; assistance remains recorded for that attempt. Finished attempts are immutable. Retrying creates a new attempt and preserves the prior result and workspace.
 
 New practice and `golf list` offer the latest revision of each exercise. Saved attempts and published daily assignments retain their exact revision. See the [revision contract](docs/AUTHORING.md#content-contract) for authoring details.
 

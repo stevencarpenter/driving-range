@@ -402,15 +402,16 @@ func TestSolvedExerciseExplainsTheAnswerInsteadOfTheTask(t *testing.T) {
 	c.Explanation = "Because it does."
 	c.ReferenceSolution = "nvim --headless file"
 	c.Walkthrough = []model.Step{{Keys: "2dd", Does: "cut both lines"}}
+	c.Alternatives = []model.Alternative{{Steps: []model.Step{{Keys: ":1,2d<Enter>", Does: "delete by number"}}, Why: "Numbers work too."}}
 	m.records = []model.Progress{{Attempt: model.Attempt{ID: "attempt", ExerciseID: c.ID, Revision: 1, Status: "solved"}, DurationMS: 183000, Checks: 5}}
 	m.openChallenge(*c, nil, today)
 	view := m.exerciseView()
-	for _, want := range []string{"ONE WAY TO DO IT", "2dd", "cut both lines", ":w<Enter>", "WHY IT WORKS", "Because it does.", "Solved in 3m3s, 5 checks, no help used."} {
+	for _, want := range []string{"ONE WAY TO DO IT", "2dd", "cut both lines", ":w<Enter>", "Because it does.", "ANOTHER WAY", ":1,2d<Enter>", "Numbers work too.", "Solved in 3m3s, 5 checks, no help used."} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q:\n%s", want, view)
 		}
 	}
-	for _, stale := range []string{"--headless", "TARGET", "NOTES", c.Instruction(), "[v]"} {
+	for _, stale := range []string{"--headless", "WHY IT WORKS", "TARGET", "NOTES", c.Instruction(), "[v]"} {
 		if strings.Contains(view, stale) {
 			t.Fatalf("solved exercise still shows %q:\n%s", stale, view)
 		}
@@ -430,7 +431,7 @@ func TestShowingTheSolutionScrollsToIt(t *testing.T) {
 	records := []model.Progress{{Attempt: model.Attempt{ID: "attempt", ExerciseID: c.ID, Revision: 1, Status: "active", SolutionRevealed: true}}}
 	updated, _ := m.Update(operationMsg{id: "attempt", revealed: true})
 	updated, _ = updated.(Model).Update(loadedMsg{records: records})
-	if view := updated.(Model).render(); !strings.Contains(view, solutionHeading) || !strings.Contains(view, "2dd") {
+	if view := updated.(Model).render(); !strings.Contains(view, model.SolutionHeading) || !strings.Contains(view, "2dd") {
 		t.Fatalf("solution is off screen after revealing it:\n%s", view)
 	}
 	m = updated.(Model)

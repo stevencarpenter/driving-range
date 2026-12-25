@@ -16,7 +16,7 @@ These recipes need a trusted local Docker engine:
 
     just setup                         # build ./golf and the checker image; needs network
     just integration [shard]           # Docker integration tests; shards: base, vim, search, shell, awk, ancillary
-    just audit-solutions [shard]       # each starter must fail and each reference must pass
+    just audit-solutions [shard]       # each starter must fail; each reference and alternative must pass
     ./golf audit --solutions --track jj  # audit one track after just build
     just smoke                         # terminal handoff smoke test; needs Python 3, nvim, bash, zsh
 
@@ -28,7 +28,7 @@ Track IDs and shard names differ. `jj` belongs to the `ancillary` shard and is n
 
 - `cmd/golf/`: CLI entry point and `golf update`.
 - `internal/app/`: attempt lifecycle and recovery. `internal/runner/`: Docker fixture setup and validators. `internal/store/`: SQLite history and the writer lock. `internal/tui/`: Bubble Tea interface. `internal/pane/`: embedded terminal pane.
-- `internal/catalog/data/catalog.json`: every exercise, revision, and daily assignment. `internal/catalog/catalog.go` embeds and validates it.
+- `internal/catalog/data/catalog.json`: every exercise, revision, and daily assignment. `internal/catalog/catalog.go` embeds and validates it. `walkthroughs.json` and `alternatives.json` beside it hold the answers players read; they are not part of a revision.
 - `runtime/`: the checker image `Dockerfile` and the `golf-*` scripts, embedded by `runtime/embed.go`. `runtime/README.md` lists the sandbox limits.
 - `scripts/`: shard dispatch (`verify-runtime.sh`), release packaging, the commit-title check, and the smoke test.
 - `docs/AUTHORING.md`, `docs/CURRICULUM.md`, `docs/SOURCES.md`: exercise authoring, curriculum targets, and source rights policy.

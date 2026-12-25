@@ -187,6 +187,7 @@ func (r *Runner) fixtureCommand(ctx context.Context, parent model.Attempt, fixtu
 }
 
 // Audit requires a failing baseline and a passing executable reference solution.
+// Every alternative the player can read must pass too, each in a new workspace.
 func (r *Runner) Audit(ctx context.Context, c model.Challenge) (model.CheckResult, error) {
 	report, err := r.Doctor(ctx)
 	if err != nil {
@@ -195,33 +196,52 @@ func (r *Runner) Audit(ctx context.Context, c model.Challenge) (model.CheckResul
 	if !report.Available {
 		return model.CheckResult{}, errors.New(report.Message)
 	}
+	result, err := r.auditScript(ctx, c, report.ImageID, c.ReferenceSolution, true)
+	if err != nil {
+		return result, err
+	}
+	for i, alt := range c.Alternatives {
+		script := c.AuditScript(alt)
+		if script == "" {
+			continue
+		}
+		if result, err = r.auditScript(ctx, c, report.ImageID, script, false); err != nil {
+			return result, fmt.Errorf("alternative %d: %w", i+1, err)
+		}
+	}
+	return result, nil
+}
+
+func (r *Runner) auditScript(ctx context.Context, c model.Challenge, image, script string, baseline bool) (model.CheckResult, error) {
 	id := rand.Text()
-	a := model.Attempt{ID: id, Workspace: "golf-audit-" + id, EnvironmentID: report.ImageID}
+	a := model.Attempt{ID: id, Workspace: "golf-audit-" + id, EnvironmentID: image}
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		r.Cleanup(cleanup, a)
 	}()
-	s, err := r.Prepare(ctx, c, a)
-	if err != nil {
-		return model.CheckResult{}, err
+	if baseline {
+		s, err := r.Prepare(ctx, c, a)
+		if err != nil {
+			return model.CheckResult{}, err
+		}
+		if result := s.Finish(nil); result.Error != "" {
+			return model.CheckResult{}, errors.New(result.Error)
+		}
+		result, err := r.Check(ctx, c, a)
+		if err != nil {
+			return result, err
+		}
+		if result.Outcome != "fail" {
+			return result, errors.New("unchanged fixture incorrectly passes")
+		}
 	}
-	if result := s.Finish(nil); result.Error != "" {
-		return model.CheckResult{}, errors.New(result.Error)
-	}
-	baseline, err := r.Check(ctx, c, a)
-	if err != nil {
-		return baseline, err
-	}
-	if baseline.Outcome != "fail" {
-		return baseline, errors.New("unchanged fixture incorrectly passes")
-	}
-	if _, err = r.Execute(ctx, c, a, c.ReferenceSolution); err != nil {
+	if _, err := r.Execute(ctx, c, a, script); err != nil {
 		return model.CheckResult{}, err
 	}
 	result, err := r.Check(ctx, c, a)
 	if err == nil && result.Outcome != "pass" {
-		err = errors.New("reference solution failed")
+		err = errors.New("solution failed")
 	}
 	return result, err
 }

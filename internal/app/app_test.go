@@ -45,8 +45,14 @@ func TestSettingsAndReadOnlyHistorySurviveRestart(t *testing.T) {
 	if _, err = s.Hint(a.ID); err == nil {
 		t.Fatal("mutated a finished attempt")
 	}
-	if _, err = s.Reveal(a.ID); err != nil {
+	revealed, err := s.Reveal(a.ID)
+	if err != nil {
 		t.Fatal("reviewing solved explanation failed", err)
+	}
+	for _, way := range ch.Ways() {
+		if !strings.Contains(revealed, way.Heading+"\n\n"+way.Answer+"\n\n"+way.Why) {
+			t.Fatalf("answer is not followed by its reason:\n%s", revealed)
+		}
 	}
 	old := filepath.Join(dir, "keep.txt")
 	if err = os.WriteFile(old, []byte("keep"), 0600); err != nil {

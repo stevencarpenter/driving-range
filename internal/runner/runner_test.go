@@ -540,3 +540,31 @@ func typeLine(p *pane.Session, text string) {
 	}
 	p.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 }
+
+func TestIntegrationAuditRejectsAWrongAlternative(t *testing.T) {
+	r, _ := integrationRunner(t)
+	starter := func(input string) map[string]string {
+		return map[string]string{"input.txt": input, "solution.sh": "# starter\n"}
+	}
+	c := model.Challenge{
+		ID: "shell.audit", Entrypoint: "solution.sh", Editor: "bash", SubmissionFile: "solution.sh",
+		SubmissionArgv: []string{"bash", "solution.sh"}, Validator: model.Validator{Kind: "stdout"},
+		ReferenceSolution: "cat > solution.sh <<'GOLF_SOLUTION'\ncat input.txt\nGOLF_SOLUTION\n",
+		Fixtures: []model.Fixture{
+			{Name: "example", Files: starter("one\n"), ExpectedStdout: "one\n"},
+			{Name: "variant", Files: starter("two\n"), ExpectedStdout: "two\n"},
+		},
+	}
+	for _, tc := range []struct {
+		script string
+		pass   bool
+	}{{"sed '' input.txt", true}, {"echo one", false}} {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		c.Alternatives = []model.Alternative{{Script: tc.script, Why: "Reads the file."}}
+		_, err := r.Audit(ctx, c)
+		cancel()
+		if tc.pass != (err == nil) || !tc.pass && !strings.Contains(err.Error(), "alternative 1") {
+			t.Fatalf("alternative %q: %v", tc.script, err)
+		}
+	}
+}

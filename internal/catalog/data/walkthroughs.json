@@ -63,20 +63,12 @@
   ],
   "vim.multi-file": [
     {
-      "keys": ":%s/3000/8080/<Enter>",
-      "does": "change the port in config.txt"
+      "keys": ":args config.txt worker.conf<Enter>",
+      "does": "list the files to change"
     },
     {
-      "keys": ":w<Enter>",
-      "does": "save it"
-    },
-    {
-      "keys": ":e worker.conf<Enter>",
-      "does": "open the second file"
-    },
-    {
-      "keys": ":%s/3000/8080/<Enter>",
-      "does": "change the port there too"
+      "keys": ":argdo %s/3000/8080/ | update<Enter>",
+      "does": "change the port in each file and save it"
     }
   ],
   "vim.swap-fields": [
