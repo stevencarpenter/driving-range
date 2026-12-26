@@ -108,9 +108,11 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.27.5'
+          # Not the check job's key: that job saves a cache without the release build.
           cache-dependency-path: |
             go.sum
             justfile
+            scripts/smoke.py
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: '1.51.0'
