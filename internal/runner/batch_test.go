@@ -88,7 +88,7 @@ func TestIntegrationBatchJobsShareNothing(t *testing.T) {
 		for p in /proc/[0-9]*; do tr '\0' ' ' < $p/cmdline | cut -c1-40; echo; done | grep -c 's[l]eep 77'; true`
 	const clean = "755\n0\n"
 	for name, leave := range map[string]string{
-		"files and locked directories": `mkdir -p a/b; echo x > a/b/c; ln -s /etc d; chmod 0 a/b a; echo x > /tmp/x; mkdir /tmp/golf-home; echo x > /dev/shm/x; chmod 700 .`,
+		"files and locked directories": `mkdir -p a/b; echo x > a/b/c; ln -s /etc d; chmod 0 a/b a; echo x > /tmp/x; mkdir /tmp/golf-home; echo x > /dev/shm/x; chmod 0 .`,
 		"background processes":         `sleep 77 & (setsid nohup sleep 77 >/dev/null 2>&1 &) ; echo started`,
 	} {
 		if _, err := run(time.Minute, leave); err != nil {

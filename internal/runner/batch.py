@@ -114,8 +114,8 @@ def extract(archive):
 
 def perform(job):
     stop_all()
+    os.chmod(WORKSPACE, 0o755)  # first, because the last job may have locked it
     clear(WORKSPACE)
-    os.chmod(WORKSPACE, 0o755)
     clear_temporary()
     extract(job["files"])
     if job["setup"]:
