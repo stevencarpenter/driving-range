@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/rand"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -18,7 +19,12 @@ import (
 	"unicode/utf16"
 
 	"github.com/stevencarpenter/driving-range/internal/catalog"
+	"github.com/stevencarpenter/driving-range/internal/model"
 )
+
+// batchSize is a constant because the containers, not the test processes, do
+// the work. Run with at least this much -parallel to use them all.
+const batchSize = 8
 
 func TestIntegrationCurriculumRejectsWrongAnswers(t *testing.T) {
 	cat, err := catalog.Load()
@@ -394,9 +400,10 @@ func TestIntegrationCurriculumRejectsWrongAnswers(t *testing.T) {
 			cases = append(cases, struct{ id, script string }{id, strings.ReplaceAll(body, "encoding='utf-8'", "encoding='utf-8', newline=''")})
 		}
 	}
+	b := integrationBatch(t, batchSize)
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {
-			r, a := integrationRunner(t)
+			t.Parallel()
 			ch, err := cat.Find(tc.id, 0)
 			if err != nil {
 				t.Fatal(err)
@@ -407,10 +414,7 @@ func TestIntegrationCurriculumRejectsWrongAnswers(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
-			if _, err := r.Execute(ctx, ch, a, script); err != nil {
-				t.Fatal(err)
-			}
-			result, err := r.Check(ctx, ch, a)
+			result, err := b.Try(ctx, ch, script)
 			if err != nil || result.Outcome != "fail" {
 				t.Fatalf("wrong answer accepted or infrastructure failed: %+v %v", result, err)
 			}
@@ -459,37 +463,40 @@ func testIntegrationNativeCurriculumStates(t *testing.T, track string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	b := integrationBatch(t, batchSize)
 	for _, ch := range cat.All() {
 		if ch.Track != track {
 			continue
 		}
 		t.Run(ch.ID, func(t *testing.T) {
-			isolated, a := integrationRunner(t)
-			r := NewNative(isolated.image, t.TempDir())
-			prepared := ch
-			prepared.Fixtures = slices.Clone(ch.Fixtures)
-			// Prepare a command result or replay script inside Docker, then check its native export.
-			// No fixture setup or reference command executes on the host.
-			prepared.Fixtures[0].Setup += ch.ReferenceSolution
+			t.Parallel()
 			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()
-			s, err := r.Prepare(ctx, prepared, a)
+			// Prepare a command result or replay script inside Docker, then check its native export.
+			// No fixture setup or reference command executes on the host.
+			files, err := b.workspace(ctx, ch, ch.ReferenceSolution)
 			if err != nil {
 				t.Fatal(err)
 			}
-			s.Finish(context.Canceled)
-			result, err := r.Check(ctx, ch, a)
+			id := rand.Text()
+			a := model.Attempt{ID: id, Workspace: "golf-test-" + id}
+			r := NewNative(b.runner.image, t.TempDir())
+			if _, err = r.exportNative(files, a); err != nil {
+				t.Fatal(err)
+			}
+			if files, err = r.snapshot(ctx, a); err != nil {
+				t.Fatal(err)
+			}
+			result, err := b.check(ctx, ch, files)
 			if err != nil || result.Outcome != "pass" {
 				t.Fatalf("native repository state changed: %+v %v", result, err)
-			}
-			if err := r.Cleanup(ctx, a); err != nil {
-				t.Fatal(err)
 			}
 		})
 	}
 }
 
 func TestIntegrationNativeBinaryCurriculumFixtures(t *testing.T) {
+	t.Parallel()
 	cat, err := catalog.Load()
 	if err != nil {
 		t.Fatal(err)
@@ -579,6 +586,7 @@ func TestIntegrationNativeBinaryCurriculumFixtures(t *testing.T) {
 }
 
 func TestIntegrationEmptyStdoutVariantStillRejectsNoOp(t *testing.T) {
+	t.Parallel()
 	cat, err := catalog.Load()
 	if err != nil {
 		t.Fatal(err)
@@ -617,6 +625,7 @@ func TestIntegrationNewCurriculumRejectsHardcodedOutput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	b := integrationBatch(t, batchSize)
 	// This batch follows the 48 immutable preview exercises. Reference audits
 	// independently require every starter to fail and every solution to pass.
 	for _, ch := range cat.All()[48:] {
@@ -624,7 +633,7 @@ func TestIntegrationNewCurriculumRejectsHardcodedOutput(t *testing.T) {
 			continue
 		}
 		t.Run(ch.ID, func(t *testing.T) {
-			r, a := integrationRunner(t)
+			t.Parallel()
 			body := hardcodedStdoutProgram(ch.Fixtures[0].ExpectedStdout)
 			if ch.SubmissionFile == "solution.py" {
 				body = fmt.Sprintf("print(%q, end='')\n", ch.Fixtures[0].ExpectedStdout)
@@ -632,18 +641,15 @@ func TestIntegrationNewCurriculumRejectsHardcodedOutput(t *testing.T) {
 			script := fmt.Sprintf("cat > %s <<'WRONG_ANSWER'\n%sWRONG_ANSWER\n", ch.SubmissionFile, body)
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
-			if _, err := r.Execute(ctx, ch, a, script); err != nil {
-				t.Fatal(err)
-			}
 			if strings.ContainsAny(ch.Fixtures[0].ExpectedStdout, "\x00\r") {
 				firstOnly := ch
 				firstOnly.Fixtures = slices.Clone(ch.Fixtures[:1])
-				initial, err := r.Check(ctx, firstOnly, a)
+				initial, err := b.Try(ctx, firstOnly, script)
 				if err != nil || initial.Outcome != "pass" {
 					t.Fatalf("hardcoded first-fixture bytes were not reproduced: %+v %v", initial, err)
 				}
 			}
-			result, err := r.Check(ctx, ch, a)
+			result, err := b.Try(ctx, ch, script)
 			if err != nil || result.Outcome != "fail" {
 				t.Fatalf("hardcoded example accepted or infrastructure failed: %+v %v", result, err)
 			}

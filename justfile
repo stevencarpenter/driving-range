@@ -53,11 +53,12 @@ agents-md:
 setup: build
     ./golf setup
 
-integration shard="all":
-    GO="{{ GO }}" sh scripts/verify-runtime.sh "{{ shard }}" integration
+# Eight at a time, because containers do most of the work. GOLF_IMAGE selects the image here too.
+integration:
+    GOLF_INTEGRATION=1 GOLF_TEST_IMAGE="${GOLF_IMAGE:-${GOLF_TEST_IMAGE:-}}" "{{ GO }}" test -v -count=1 -parallel=8 -timeout=5m ./...
 
-audit-solutions shard="all": build
-    sh scripts/verify-runtime.sh "{{ shard }}" references
+audit-solutions track="": build
+    ./golf audit --solutions --track "{{ track }}"
 
 smoke: build
     python3 scripts/smoke.py

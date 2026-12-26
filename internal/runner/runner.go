@@ -156,6 +156,8 @@ func (r *Runner) ensureVolume(ctx context.Context, a model.Attempt) (bool, error
 	return true, err
 }
 
+// create starts a writable container. A read-only one exists only to copy the
+// workspace out of, so nothing ever runs in it.
 func (r *Runner) create(ctx context.Context, a model.Attempt, readonly bool) (string, error) {
 	if err := identity(a); err != nil {
 		return "", err
@@ -166,20 +168,18 @@ func (r *Runner) create(ctx context.Context, a model.Attempt, readonly bool) (st
 	}
 	name := "golf-session-" + rand.Text()
 	mount := "type=volume,source=" + a.Workspace + ",target=/workspace"
+	command := []string{"run", "--detach"}
 	if readonly {
 		mount += ",readonly"
+		command = []string{"create"}
 	}
-	args := []string{"create", "--name", name, "--label", ownerLabel + "=" + a.ID, "--pull=never", "--network=none", "--user=1000:1000", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--read-only", "--cpus=1", "--memory=512m", "--memory-swap=512m", "--pids-limit=128", "--ulimit=nofile=256:256", "--ulimit=fsize=16777216:16777216", "--tmpfs=/tmp:rw,nosuid,nodev,size=64m", "--log-driver=none", "--mount", mount, "--workdir=/workspace"}
+	args := append(command, "--name", name, "--label", ownerLabel+"="+a.ID, "--pull=never", "--network=none", "--user=1000:1000", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--read-only", "--cpus=1", "--memory=512m", "--memory-swap=512m", "--pids-limit=128", "--ulimit=nofile=256:256", "--ulimit=fsize=16777216:16777216", "--tmpfs=/tmp:rw,nosuid,nodev,size=64m", "--log-driver=none", "--mount", mount, "--workdir=/workspace")
 	// Docker otherwise injects proxy URLs, which may include host credentials.
 	for _, key := range []string{"HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "ftp_proxy", "all_proxy", "no_proxy"} {
 		args = append(args, "--env", key+"=")
 	}
 	args = append(args, image, "/bin/sleep", "3600")
 	if _, _, err := docker(ctx, nil, args...); err != nil {
-		r.removeContainer(name)
-		return "", err
-	}
-	if _, _, err := docker(ctx, nil, "start", name); err != nil {
 		r.removeContainer(name)
 		return "", err
 	}
@@ -364,8 +364,11 @@ func completionArgs(container, status string, tty bool, argv []string, workbench
 	if workbench {
 		args = append(args, "--env", "GOLF_WORKBENCH=1")
 	}
-	args = append(args, container, "/bin/bash", "--noprofile", "--norc", "-c", `marker=$1; shift; command -v -- "$1" >/dev/null || exit 126; "$@"; result=$?; printf '%s\n' "$result" > "$marker"`, "golf", status)
-	return append(args, argv...)
+	return append(append(args, container), completionCommand(status, argv)...)
+}
+
+func completionCommand(status string, argv []string) []string {
+	return append([]string{"/bin/bash", "--noprofile", "--norc", "-c", `marker=$1; shift; command -v -- "$1" >/dev/null || exit 126; "$@"; result=$?; printf '%s\n' "$result" > "$marker"`, "golf", status}, argv...)
 }
 
 func containerStatus(container, status string) (int, error) {
@@ -382,18 +385,18 @@ func containerStatus(container, status string) (int, error) {
 	return code, nil
 }
 
-func (r *Runner) populate(ctx context.Context, container string, files map[string]string) error {
+func fixtureArchive(files map[string]string) ([]byte, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
 	names := make([]string, 0, len(files))
 	total := 0
 	for name, data := range files {
 		if !safePath(name) {
-			return fmt.Errorf("unsafe fixture path %q", name)
+			return nil, fmt.Errorf("unsafe fixture path %q", name)
 		}
 		total += len(data)
 		if len(data) > maxOutput || total > maxSnapshot || len(files) > maxFiles {
-			return errors.New("fixture size limit exceeded")
+			return nil, errors.New("fixture size limit exceeded")
 		}
 		names = append(names, name)
 	}
@@ -401,16 +404,24 @@ func (r *Runner) populate(ctx context.Context, container string, files map[strin
 	for _, name := range names {
 		data := files[name]
 		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0644, Size: int64(len(data))}); err != nil {
-			return err
+			return nil, err
 		}
 		if _, err := io.WriteString(tw, data); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if err := tw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func (r *Runner) populate(ctx context.Context, container string, files map[string]string) error {
+	archive, err := fixtureArchive(files)
+	if err != nil {
 		return err
 	}
-	_, _, err := docker(ctx, &buf, "exec", "--interactive", container, "tar", "--extract", "--file=-", "--no-same-owner", "--no-same-permissions", "--directory=/workspace")
+	_, _, err = docker(ctx, bytes.NewReader(archive), "exec", "--interactive", container, "tar", "--extract", "--file=-", "--no-same-owner", "--no-same-permissions", "--directory=/workspace")
 	return err
 }
 
@@ -575,9 +586,6 @@ func (r *Runner) snapshot(ctx context.Context, a model.Attempt) (map[string]stri
 		return nil, err
 	}
 	defer r.removeContainer(container)
-	if _, _, err = docker(ctx, nil, "stop", "--time=0", container); err != nil {
-		return nil, err
-	}
 	cmd := exec.CommandContext(ctx, "docker", "cp", container+":/workspace/.", "-")
 	output, err := cmd.StdoutPipe()
 	if err != nil {

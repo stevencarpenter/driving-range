@@ -3,7 +3,9 @@ name: Go vulnerability scan
 on:
   push:
     branches: [main]
+    paths: ['**.go', go.mod, go.sum, .github/workflows/security.yml]
   pull_request:
+    paths: ['**.go', go.mod, go.sum, .github/workflows/security.yml]
   schedule:
     - cron: '17 8 * * 1'
   workflow_dispatch:

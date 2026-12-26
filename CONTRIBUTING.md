@@ -28,7 +28,7 @@ Use the same convention for pull request titles, since squash merges supply the 
 just check
 ```
 
-This runs unit tests, `go vet ./...`, `golf audit` for catalog metadata, installation regression checks, commit-title regression checks, and runtime-shard dispatch regression checks without Docker. The terminal smoke check requires native Neovim, Bash, and zsh as well as Docker. Runtime tests skip unless `GOLF_INTEGRATION=1`. A passing ordinary test run does not verify Docker isolation or reference solutions.
+This runs unit tests, `go vet ./...`, `golf audit` for catalog metadata, installation regression checks, and commit-title regression checks without Docker. The terminal smoke check requires native Neovim, Bash, and zsh as well as Docker. Runtime tests skip unless `GOLF_INTEGRATION=1`. A passing ordinary test run does not verify Docker isolation or reference solutions.
 
 Run the execution checks against a trusted local Docker engine:
 
@@ -38,16 +38,14 @@ just integration
 just audit-solutions
 ```
 
-Verification is partitioned into six shards: `base`, `vim`, `search`, `shell`, `awk`, and `ancillary`.
+- `just integration` runs every Go test, including those that need Docker, with temporary, owned workspaces.
+- `just audit-solutions` audits all thirteen tracks and every retained revision; `just audit-solutions jj` audits one track. Each audit requires an unchanged starter to fail, and its reference solution and every alternative answer to pass.
+- Audits and curriculum tests run in a batch: a few containers with the usual restrictions, reused for many exercises. `internal/runner/batch.py` kills every process and empties the workspace and `/tmp` between jobs. A player's work always gets new containers. `TestIntegrationBatchMatchesANewContainer` compares the two, so extend it when you change how either one runs a command.
+- `GOLF_IMAGE` selects the application image; `GOLF_TEST_IMAGE` selects the integration test image. `just integration` uses a nonempty `GOLF_IMAGE` for both.
 
-- `just integration` runs all six shards with temporary, owned workspaces; `just integration search` runs one. Every growing curriculum test belongs to exactly one shard; base runs every remaining test. Each Go invocation has a 20-minute deadline. Individual Docker, submission, and validator deadlines remain independently bounded.
-- `just audit-solutions` audits all thirteen tracks and every retained revision. A shard argument selects its tracks; base has no reference tracks. Each audit requires an unchanged starter to fail, and its reference solution and every alternative answer to pass, with a two-minute context per revision.
-- To audit one track, run `just build` followed by `./golf audit --solutions --track jj`. Track IDs and shard names differ: `jj` belongs to `ancillary` and is not a valid argument to `just audit-solutions`.
-- `GOLF_IMAGE` selects the application image; `GOLF_TEST_IMAGE` selects the integration test image. The verification script maps a nonempty `GOLF_IMAGE` to `GOLF_TEST_IMAGE` for consistency.
+CI runs ordinary checks on Linux and macOS for pull requests and pushes to `main`. The Docker checks run natively on Linux amd64 and arm64. The `plan` job hashes everything they read, and CI skips an architecture whose checks already passed with the same hash. This skips them for changes to documentation, the site, and other workflows. A skipped job is not evidence for its revision; cite the run that passed. The weekly scheduled run rebuilds the image with current Debian packages and repeats every check. Workflow definitions describe intended checks, not evidence that a particular revision passed; retain run results with its source commit.
 
-CI runs ordinary checks on Linux and macOS. Pull requests and pushes to `main` are configured to build and audit the native Linux amd64 and arm64 runtimes separately. Workflow definitions describe intended checks, not evidence that a particular revision passed; retain run results with its source commit.
-
-A maintainer can dispatch the same checks with `docker_checks` enabled. Docker jobs run integration and reference audits for every shard on both native architectures; base also runs terminal smoke. Release packaging depends on successful completion of every Linux amd64 verification shard. A metadata-only pass is not sufficient for exercise changes. The separate Go vulnerability workflow runs on pull requests, `main`, and a weekly schedule. Crosscompilation proves binary construction, not terminal behavior or execution on another architecture.
+A maintainer can dispatch CI with `docker_checks` enabled to repeat every check on both native architectures with a new image. Release packaging depends on a complete Linux amd64 verification, which is never skipped. A metadata-only pass is not sufficient for exercise changes. The separate Go vulnerability workflow runs weekly, and on pull requests and `main` when Go code or dependencies change. Crosscompilation proves binary construction, not terminal behavior or execution on another architecture.
 
 `just smoke` runs the terminal smoke script against the built binary and requires Python 3 and the prepared Docker runtime.
 
@@ -104,7 +102,7 @@ tar -tzf golf_v0.1.0_darwin_arm64.tar.gz
 
 Linux also supports `sha256sum -c SHA256SUMS`. Preserve the source commit, Go version, native runtime audit logs, and actual terminal test results when reviewing a release. Do not describe crossbuilt targets as runtime-tested without execution evidence.
 
-The archive workflow is dispatched by release versioning or accepts an existing draft release's tag through `workflow_dispatch`. Every job checks out the selected release tag. Linux amd64 verification jobs run every integration/reference shard and base terminal smoke. Packaging waits for all of them, runs ordinary checks, then crossbuilds the archives and attaches them to that draft release. After upload succeeds, `gh release edit "$RELEASE_VERSION" --draft=false` publishes the release. Keep immutable releases enabled; publication locks the uploaded assets. Native Linux arm64 and macOS verification remain separate evidence; the release packaging job does not execute those archives. The archive workflow does not create releases or push tags. Set the repository Actions variable `GOLF_ATTEST_RELEASES=true` to generate signed GitHub provenance attestations before upload. Attestation availability depends on the repository's GitHub plan and visibility; see [the official action documentation](https://github.com/actions/attest). No signing key needs to be stored in this repository.
+The archive workflow is dispatched by release versioning or accepts an existing draft release's tag through `workflow_dispatch`. Every job checks out the selected release tag. A Linux amd64 job runs all integration tests, reference audits, and the terminal smoke check. Packaging waits for it, runs ordinary checks, then crossbuilds the archives and attaches them to that draft release. After upload succeeds, `gh release edit "$RELEASE_VERSION" --draft=false` publishes the release. Keep immutable releases enabled; publication locks the uploaded assets. Native Linux arm64 and macOS verification remain separate evidence; the release packaging job does not execute those archives. The archive workflow does not create releases or push tags. Set the repository Actions variable `GOLF_ATTEST_RELEASES=true` to generate signed GitHub provenance attestations before upload. Attestation availability depends on the repository's GitHub plan and visibility; see [the official action documentation](https://github.com/actions/attest). No signing key needs to be stored in this repository.
 
 For a release that actually contains an attestation, verify its downloaded archive with GitHub CLI:
 

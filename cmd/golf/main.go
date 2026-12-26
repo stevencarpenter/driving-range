@@ -191,36 +191,7 @@ func run(args []string, out io.Writer) error {
 		if !*solutions {
 			return nil
 		}
-		r := runner.New(cfg.Image)
-		failures := 0
-		count := 0
-		for _, ch := range cat.All() {
-			if *filter != "" && ch.Track != *filter {
-				continue
-			}
-			count++
-			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-			result, e := r.Audit(ctx, ch)
-			cancel()
-			fmt.Fprintf(out, "%s %s revision %d: %s\n", safe(result.Outcome), ch.ID, ch.Revision, safe(result.Summary))
-			if e != nil {
-				fmt.Fprintln(out, safe(e.Error()))
-			}
-			if e != nil || result.Outcome != "pass" {
-				failures++
-				for _, detail := range result.Details {
-					fmt.Fprintln(out, safe(detail))
-				}
-			}
-		}
-		if count == 0 {
-			return errors.New("no exercises match this track")
-		}
-		if failures > 0 {
-			return fmt.Errorf("%d of %d reference checks failed", failures, count)
-		}
-		fmt.Fprintf(out, "All %d reference solutions passed.\n", count)
-		return nil
+		return auditSolutions(out, runner.New(cfg.Image), cat, *filter)
 	case "config":
 		if len(args) == 0 {
 			fmt.Fprintf(out, "track=%s\ntheme=%s\nimage=%s\nstate=%s\n", cfg.Track, cfg.Theme, cfg.Image, configDir)

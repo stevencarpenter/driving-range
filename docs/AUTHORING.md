@@ -10,7 +10,7 @@ just setup
 ./golf audit --solutions --track vim
 ```
 
-Replace `vim` with the edited track ID. `just setup` builds the current binary and runtime image and requires network access. If the runtime is already prepared, use `just build` instead. Run the affected integration shard for exercise changes; see [CONTRIBUTING.md](../CONTRIBUTING.md#checks).
+Replace `vim` with the edited track ID. `just setup` builds the current binary and runtime image and requires network access. If the runtime is already prepared, use `just build` instead. Run `just integration` for exercise changes; see [CONTRIBUTING.md](../CONTRIBUTING.md#checks).
 
 ## Content contract
 
