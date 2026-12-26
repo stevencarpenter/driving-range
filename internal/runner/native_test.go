@@ -183,6 +183,7 @@ func TestNativeSnapshotRetainsVerifiedDirectory(t *testing.T) {
 }
 
 func TestIntegrationNativeWorkspaceResumeAndValidation(t *testing.T) {
+	t.Parallel()
 	isolated, a := integrationRunner(t)
 	r := NewNative(isolated.image, t.TempDir())
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)

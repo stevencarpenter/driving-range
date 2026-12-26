@@ -2,16 +2,24 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  schedule:
+    # Repeat the Docker checks on an image with current Debian packages.
+    - cron: '23 6 * * 1'
   workflow_dispatch:
     inputs:
       docker_checks:
-        description: Build isolated runtimes and execute integration/reference checks
+        description: Rebuild the isolated runtimes and repeat every integration/reference check
         type: boolean
         default: false
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -26,21 +34,73 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.27.5'
+          # Not the default key: the vulnerability scan saves that one first, without
+          # compiled tests.
+          cache-dependency-path: |
+            go.sum
+            justfile
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: '1.51.0'
       - run: just check
       - run: sh -n scripts/release.sh
 
+  # Name the architectures whose Docker checks have not passed with these inputs.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.keys.outputs.image }}
+      inputs: ${{ steps.keys.outputs.inputs }}
+      runners: ${{ steps.runners.outputs.runners }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: keys
+        env:
+          IMAGE: ${{ hashFiles('runtime/**', '!runtime/README.md') }}
+          # Everything the docker job reads, including this file.
+          INPUTS: ${{ hashFiles('runtime/**', '!runtime/README.md', '**/*.go', 'go.mod', 'go.sum', 'internal/**', 'scripts/smoke.py', 'justfile', '.github/workflows/ci.yml') }}
+        run: |
+          test -n "$IMAGE" && test -n "$INPUTS"
+          printf 'image=%s\ninputs=%s\n' "$IMAGE" "$INPUTS" >> "$GITHUB_OUTPUT"
+      - id: amd64
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .passed
+          key: passed-X64-${{ steps.keys.outputs.inputs }}
+          lookup-only: true
+      - id: arm64
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .passed
+          key: passed-ARM64-${{ steps.keys.outputs.inputs }}
+          lookup-only: true
+      - id: runners
+        env:
+          AMD64: ${{ steps.amd64.outputs.cache-hit }}
+          ARM64: ${{ steps.arm64.outputs.cache-hit }}
+          FULL: ${{ github.event_name == 'schedule' || inputs.docker_checks == true }}
+          SKIP: ${{ github.event_name == 'workflow_dispatch' && inputs.docker_checks != true }}
+        run: |
+          runners=
+          if [ "$FULL" = true ] || [ "$AMD64" != true ]; then runners='"ubuntu-latest"'; fi
+          if [ "$FULL" = true ] || [ "$ARM64" != true ]; then runners="${runners:+$runners,}\"ubuntu-24.04-arm\""; fi
+          if [ "$SKIP" = true ]; then runners=; fi
+          echo "runners=[$runners]" | tee -a "$GITHUB_OUTPUT"
+
   docker:
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.docker_checks)
+    needs: plan
+    if: needs.plan.outputs.runners != '[]'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm]
-        shard: [base, vim, search, shell, awk, ancillary]
+        os: ${{ fromJSON(needs.plan.outputs.runners) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 10
+    env:
+      FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,13 +108,48 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.27.5'
+          # Not the check job's key: that job saves a cache without the release build.
+          cache-dependency-path: |
+            go.sum
+            justfile
+            scripts/smoke.py
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: '1.51.0'
-      - name: Install native practice tools
-        run: sudo apt-get update && sudo apt-get install -y neovim zsh
-      - run: just setup
-      - run: just integration "${{ matrix.shard }}"
-      - run: just audit-solutions "${{ matrix.shard }}"
-      - if: matrix.shard == 'base'
-        run: just smoke
+      # A full run builds a new image. Later runs restore the newest one.
+      - if: env.FULL != 'true'
+        id: image
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .runtime-image.tar.zst
+          key: runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-${{ github.run_id }}
+          restore-keys: runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-
+      # The two slow preparations share no state, so they run together.
+      - name: Install native practice tools and prepare the runtime image
+        shell: bash
+        env:
+          RESTORED: ${{ steps.image.outputs.cache-matched-key }}
+        run: |
+          { sudo apt-get update && sudo apt-get install -y --no-install-recommends neovim zsh; } > apt.log 2>&1 &
+          tools=$!
+          if [ -n "$RESTORED" ]; then
+            zstd -dc .runtime-image.tar.zst | docker load
+          else
+            just setup
+            docker save driving-range-runtime:1 | zstd -T0 -3 -o .runtime-image.tar.zst
+          fi
+          wait "$tools" || { cat apt.log; exit 1; }
+      - if: steps.image.outputs.cache-matched-key == ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .runtime-image.tar.zst
+          key: runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: just integration
+      - run: just audit-solutions
+      - run: just smoke
+      # The file only has to exist. The key says which inputs passed.
+      - run: touch .passed
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .passed
+          key: passed-${{ runner.arch }}-${{ needs.plan.outputs.inputs }}

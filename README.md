@@ -226,7 +226,7 @@ just integration
 just audit-solutions
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md#checks) for each check's scope, prerequisites, shard selection, and release requirements.
+See [CONTRIBUTING.md](CONTRIBUTING.md#checks) for each check's scope, prerequisites, and release requirements.
 
 Local history, replay, hints, and export are core features. Accounts, billing, hosted execution, and paid infrastructure are not implemented. See [the current launch requirements](docs/CURRICULUM.md) and [source policy](docs/SOURCES.md) before contributing exercises.
 

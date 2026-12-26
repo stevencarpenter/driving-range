@@ -53,6 +53,14 @@ func (r *Runner) check(ctx context.Context, c model.Challenge, a model.Attempt, 
 	if err != nil {
 		return model.CheckResult{}, err
 	}
+	return validate(ctx, c, files, func(ctx context.Context, fixture model.Fixture, submission map[string]string, argv []string) (string, string, int, error) {
+		return r.fixtureCommand(ctx, a, fixture, submission, argv)
+	})
+}
+
+// validate judges workspace files. It runs commands through run, which gives
+// each one a workspace of its own.
+func validate(ctx context.Context, c model.Challenge, files map[string]string, run func(context.Context, model.Fixture, map[string]string, []string) (stdout, stderr string, code int, err error)) (model.CheckResult, error) {
 	if len(c.Fixtures) == 0 {
 		return model.CheckResult{}, errors.New("exercise has no fixtures")
 	}
@@ -90,7 +98,7 @@ func (r *Runner) check(ctx context.Context, c model.Challenge, a model.Attempt, 
 		unchanged = onlyComments(script)
 		argv := c.SubmissionArgv
 		for i, fixture := range c.Fixtures {
-			out, stderr, code, err := r.fixtureCommand(ctx, a, fixture, map[string]string{name: script}, argv)
+			out, stderr, code, err := run(ctx, fixture, map[string]string{name: script}, argv)
 			if err != nil {
 				return model.CheckResult{}, err
 			}
@@ -106,7 +114,7 @@ func (r *Runner) check(ctx context.Context, c model.Challenge, a model.Attempt, 
 		// Each semantic check gets an independent snapshot. The candidate's repository
 		// configuration and hooks never run on the host or affect another check.
 		for _, check := range c.Validator.Checks {
-			out, _, code, err := r.fixtureCommand(ctx, a, model.Fixture{Files: files}, nil, check.Argv)
+			out, _, code, err := run(ctx, model.Fixture{Files: files}, nil, check.Argv)
 			if err != nil {
 				return model.CheckResult{}, err
 			}
@@ -145,16 +153,26 @@ func (r *Runner) fixtureCommand(ctx context.Context, parent model.Attempt, fixtu
 	}
 	id := rand.Text()
 	a := model.Attempt{ID: id, Workspace: "golf-check-" + id, EnvironmentID: parent.EnvironmentID}
-	if _, err := r.ensureVolume(ctx, a); err != nil {
-		return "", "", -1, err
-	}
+	// The random name is new, so no other attempt can own this volume, and this
+	// function holds the only container that uses it.
+	container := ""
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		if err := r.Cleanup(cleanup, a); err != nil {
+		var err error
+		if container != "" {
+			err = r.removeContainer(container)
+		}
+		if _, _, volumeErr := docker(cleanup, nil, "volume", "rm", "--force", a.Workspace); volumeErr != nil {
+			err = errors.Join(err, volumeErr)
+		}
+		if err != nil {
 			resultErr = errors.Join(resultErr, fmt.Errorf("validation cleanup failed: %w", err))
 		}
 	}()
+	if _, _, err := docker(ctx, nil, "volume", "create", "--label", ownerLabel+"="+a.ID, a.Workspace); err != nil {
+		return "", "", -1, err
+	}
 	container, err := r.create(ctx, a, false)
 	if err != nil {
 		return "", "", -1, err
@@ -184,64 +202,4 @@ func (r *Runner) fixtureCommand(ctx context.Context, parent model.Attempt, fixtu
 	}
 	code, err = containerStatus(container, status)
 	return string(out), stderr, code, err
-}
-
-// Audit requires a failing baseline and a passing executable reference solution.
-// Every alternative the player can read must pass too, each in a new workspace.
-func (r *Runner) Audit(ctx context.Context, c model.Challenge) (model.CheckResult, error) {
-	report, err := r.Doctor(ctx)
-	if err != nil {
-		return model.CheckResult{}, err
-	}
-	if !report.Available {
-		return model.CheckResult{}, errors.New(report.Message)
-	}
-	result, err := r.auditScript(ctx, c, report.ImageID, c.ReferenceSolution, true)
-	if err != nil {
-		return result, err
-	}
-	for i, alt := range c.Alternatives {
-		script := c.AuditScript(alt)
-		if script == "" {
-			continue
-		}
-		if result, err = r.auditScript(ctx, c, report.ImageID, script, false); err != nil {
-			return result, fmt.Errorf("alternative %d: %w", i+1, err)
-		}
-	}
-	return result, nil
-}
-
-func (r *Runner) auditScript(ctx context.Context, c model.Challenge, image, script string, baseline bool) (model.CheckResult, error) {
-	id := rand.Text()
-	a := model.Attempt{ID: id, Workspace: "golf-audit-" + id, EnvironmentID: image}
-	defer func() {
-		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		r.Cleanup(cleanup, a)
-	}()
-	if baseline {
-		s, err := r.Prepare(ctx, c, a)
-		if err != nil {
-			return model.CheckResult{}, err
-		}
-		if result := s.Finish(nil); result.Error != "" {
-			return model.CheckResult{}, errors.New(result.Error)
-		}
-		result, err := r.Check(ctx, c, a)
-		if err != nil {
-			return result, err
-		}
-		if result.Outcome != "fail" {
-			return result, errors.New("unchanged fixture incorrectly passes")
-		}
-	}
-	if _, err := r.Execute(ctx, c, a, script); err != nil {
-		return model.CheckResult{}, err
-	}
-	result, err := r.Check(ctx, c, a)
-	if err == nil && result.Outcome != "pass" {
-		err = errors.New("solution failed")
-	}
-	return result, err
 }
