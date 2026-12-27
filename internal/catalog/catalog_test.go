@@ -4,52 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
-	"os/exec"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
 	"unicode/utf8"
 )
-
-func TestRuntimeShardsPartitionEveryExercise(t *testing.T) {
-	cmd := exec.Command("sh", "../../scripts/test-verify-runtime.sh")
-	data, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("dispatch: %v\n%s", err, data)
-	}
-	var selectors []*regexp.Regexp
-	for _, call := range strings.Split(strings.TrimSpace(string(data)), "\n") {
-		args := strings.Split(call, " ")
-		for i, arg := range args {
-			if arg == "-run" && i+1 < len(args) {
-				_, selector, ok := strings.Cut(args[i+1], "/")
-				if !ok {
-					t.Fatalf("missing exercise selector: %q", args[i+1])
-				}
-				selectors = append(selectors, regexp.MustCompile(selector))
-			}
-		}
-	}
-	if len(selectors) != 5 {
-		t.Fatalf("got %d curriculum shard selectors, want 5", len(selectors))
-	}
-	c, err := Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, ch := range c.All() {
-		matches := 0
-		for _, selector := range selectors {
-			if selector.MatchString(ch.ID) {
-				matches++
-			}
-		}
-		if matches != 1 {
-			t.Errorf("%s belongs to %d runtime shards, want exactly one", ch.ID, matches)
-		}
-	}
-}
 
 func TestBundledCatalogAndFrozenSchedule(t *testing.T) {
 	c, err := Load()

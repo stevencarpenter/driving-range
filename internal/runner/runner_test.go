@@ -95,7 +95,29 @@ func integrationRunner(t *testing.T) (*Runner, model.Attempt) {
 	return r, a
 }
 
+func TestIntegrationVolumeOwnership(t *testing.T) {
+	t.Parallel()
+	r, owner := integrationRunner(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	if _, err := r.ensureVolume(ctx, owner); err != nil {
+		t.Fatal(err)
+	}
+	other := owner
+	other.ID = rand.Text()
+	if _, err := r.ensureVolume(ctx, other); err == nil {
+		t.Fatal("accepted another attempt's volume")
+	}
+	if err := r.Cleanup(ctx, other); err == nil {
+		t.Fatal("cleanup accepted another attempt's volume")
+	}
+	if fresh, err := r.ensureVolume(ctx, owner); err != nil || fresh {
+		t.Fatalf("original volume lost: fresh=%v err=%v", fresh, err)
+	}
+}
+
 func TestIntegrationIsolationResumeAndChecks(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -183,6 +205,7 @@ sleep 300 &
 }
 
 func TestIntegrationSubmissionReplay(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -210,6 +233,7 @@ func TestIntegrationSubmissionReplay(t *testing.T) {
 }
 
 func TestIntegrationTimeoutKillsContainer(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -231,6 +255,7 @@ func TestIntegrationTimeoutKillsContainer(t *testing.T) {
 }
 
 func TestIntegrationResourceBounds(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -257,6 +282,7 @@ func TestIntegrationResourceBounds(t *testing.T) {
 }
 
 func TestIntegrationFailedPreparationCanRetry(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -281,6 +307,7 @@ func TestIntegrationFailedPreparationCanRetry(t *testing.T) {
 }
 
 func TestIntegrationChildExitIsNotInfrastructure(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -330,6 +357,7 @@ func TestIntegrationDockerProxyCredentialsAreNotForwarded(t *testing.T) {
 }
 
 func TestIntegrationCancellationIsInterrupted(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	s, err := r.Prepare(ctx, model.Challenge{Fixtures: []model.Fixture{{Files: map[string]string{"input": "x"}}}}, a)
@@ -360,6 +388,7 @@ func TestIntegrationCancellationIsInterrupted(t *testing.T) {
 // Check removes every container carrying the attempt's owner label, which
 // would kill the exercise the operator is working in; CheckNow must not.
 func TestIntegrationCheckNowLeavesTheSessionRunning(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -424,6 +453,7 @@ func containerRunning(t *testing.T, name string) bool {
 // and the resize must reach the container: the kernel raises SIGWINCH on the
 // docker client, which forwards it over the API.
 func TestIntegrationDockerSessionRunsUnderAPseudoTerminal(t *testing.T) {
+	t.Parallel()
 	r, a := integrationRunner(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -477,6 +507,7 @@ func TestIntegrationDockerSessionRunsUnderAPseudoTerminal(t *testing.T) {
 // ends it after a pass by stopping the Docker client, which must not turn a
 // finished exercise into a failed session.
 func TestIntegrationViPracticeRunsInTheContainer(t *testing.T) {
+	t.Parallel()
 	isolated, a := integrationRunner(t)
 	root := t.TempDir()
 	r := NewNative(isolated.image, root)
@@ -542,7 +573,8 @@ func typeLine(p *pane.Session, text string) {
 }
 
 func TestIntegrationAuditRejectsAWrongAlternative(t *testing.T) {
-	r, _ := integrationRunner(t)
+	t.Parallel()
+	b := integrationBatch(t, 1)
 	starter := func(input string) map[string]string {
 		return map[string]string{"input.txt": input, "solution.sh": "# starter\n"}
 	}
@@ -561,7 +593,7 @@ func TestIntegrationAuditRejectsAWrongAlternative(t *testing.T) {
 	}{{"sed '' input.txt", true}, {"echo one", false}} {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		c.Alternatives = []model.Alternative{{Script: tc.script, Why: "Reads the file."}}
-		_, err := r.Audit(ctx, c)
+		_, err := b.Audit(ctx, c)
 		cancel()
 		if tc.pass != (err == nil) || !tc.pass && !strings.Contains(err.Error(), "alternative 1") {
 			t.Fatalf("alternative %q: %v", tc.script, err)

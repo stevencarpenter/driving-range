@@ -156,6 +156,40 @@ func (r *Runner) writeHelpers(c model.Challenge, a model.Attempt) error {
 	return nil
 }
 
+// exportNative writes a validated snapshot to a new workspace owned by a.
+func (r *Runner) exportNative(files map[string]string, a model.Attempt) (string, error) {
+	if err := os.MkdirAll(r.nativeRoot, 0700); err != nil {
+		return "", err
+	}
+	stage, err := os.MkdirTemp(r.nativeRoot, ".prepare-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(stage)
+	if err = os.Mkdir(filepath.Join(stage, "files"), 0700); err != nil {
+		return "", err
+	}
+	for name, data := range files {
+		target := filepath.Join(stage, "files", filepath.FromSlash(name))
+		if err = os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			return "", err
+		}
+		file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			return "", err
+		}
+		_, writeErr := io.WriteString(file, data)
+		if err = errors.Join(writeErr, file.Close()); err != nil {
+			return "", err
+		}
+	}
+	if err = os.WriteFile(filepath.Join(stage, "owner"), []byte(a.ID), 0600); err != nil {
+		return "", err
+	}
+	dir := filepath.Join(r.nativeRoot, a.Workspace)
+	return dir, os.Rename(stage, dir)
+}
+
 func (r *Runner) prepareNative(ctx context.Context, c model.Challenge, a model.Attempt) (*Session, error) {
 	argv := []string{c.Editor, "-i"}
 	switch c.Editor {
@@ -190,36 +224,7 @@ func (r *Runner) prepareNative(ctx context.Context, c model.Challenge, a model.A
 		if err != nil {
 			return nil, err
 		}
-		if err = os.MkdirAll(r.nativeRoot, 0700); err != nil {
-			return nil, err
-		}
-		stage, err := os.MkdirTemp(r.nativeRoot, ".prepare-")
-		if err != nil {
-			return nil, err
-		}
-		defer os.RemoveAll(stage)
-		if err = os.Mkdir(filepath.Join(stage, "files"), 0700); err != nil {
-			return nil, err
-		}
-		for name, data := range files {
-			target := filepath.Join(stage, "files", filepath.FromSlash(name))
-			if err = os.MkdirAll(filepath.Dir(target), 0700); err != nil {
-				return nil, err
-			}
-			file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-			if err != nil {
-				return nil, err
-			}
-			_, writeErr := io.WriteString(file, data)
-			if err = errors.Join(writeErr, file.Close()); err != nil {
-				return nil, err
-			}
-		}
-		if err = os.WriteFile(filepath.Join(stage, "owner"), []byte(a.ID), 0600); err != nil {
-			return nil, err
-		}
-		dir = filepath.Join(r.nativeRoot, a.Workspace)
-		if err = os.Rename(stage, dir); err != nil {
+		if dir, err = r.exportNative(files, a); err != nil {
 			return nil, err
 		}
 	}

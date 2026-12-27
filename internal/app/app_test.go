@@ -102,6 +102,7 @@ func TestSettingsAndReadOnlyHistorySurviveRestart(t *testing.T) {
 }
 
 func TestDockerAttemptLifecycle(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("GOLF_INTEGRATION") != "1" {
 		t.Skip("set GOLF_INTEGRATION=1 for real isolated execution")
 	}
@@ -181,6 +182,7 @@ func TestDockerAttemptLifecycle(t *testing.T) {
 }
 
 func TestDockerPrepareRecoversBeforeFirstSessionWithoutErasingResume(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("GOLF_INTEGRATION") != "1" {
 		t.Skip("set GOLF_INTEGRATION=1 for real isolated execution")
 	}
@@ -271,6 +273,7 @@ func TestDockerPrepareRecoversBeforeFirstSessionWithoutErasingResume(t *testing.
 }
 
 func TestDockerRetryKeepsOriginalAssignmentAndEnvironment(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("GOLF_INTEGRATION") != "1" {
 		t.Skip("set GOLF_INTEGRATION=1 for real isolated execution")
 	}

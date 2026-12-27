@@ -21,11 +21,7 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [base, vim, search, shell, awk, ancillary]
+    timeout-minutes: 10
     steps:
       - name: Require dispatch at the selected tag
         run: test "$GITHUB_REF" = "refs/tags/$RELEASE_VERSION"
@@ -42,10 +38,9 @@ jobs:
       - name: Install native practice tools
         run: sudo apt-get update && sudo apt-get install -y neovim zsh
       - run: just setup
-      - run: just integration "${{ matrix.shard }}"
-      - run: just audit-solutions "${{ matrix.shard }}"
-      - if: matrix.shard == 'base'
-        run: just smoke
+      - run: just integration
+      - run: just audit-solutions
+      - run: just smoke
 
   package:
     needs: verify
