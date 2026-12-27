@@ -95,6 +95,27 @@ func integrationRunner(t *testing.T) (*Runner, model.Attempt) {
 	return r, a
 }
 
+func TestIntegrationVolumeOwnership(t *testing.T) {
+	t.Parallel()
+	r, owner := integrationRunner(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	if _, err := r.ensureVolume(ctx, owner); err != nil {
+		t.Fatal(err)
+	}
+	other := owner
+	other.ID = rand.Text()
+	if _, err := r.ensureVolume(ctx, other); err == nil {
+		t.Fatal("accepted another attempt's volume")
+	}
+	if err := r.Cleanup(ctx, other); err == nil {
+		t.Fatal("cleanup accepted another attempt's volume")
+	}
+	if fresh, err := r.ensureVolume(ctx, owner); err != nil || fresh {
+		t.Fatalf("original volume lost: fresh=%v err=%v", fresh, err)
+	}
+}
+
 func TestIntegrationIsolationResumeAndChecks(t *testing.T) {
 	t.Parallel()
 	r, a := integrationRunner(t)

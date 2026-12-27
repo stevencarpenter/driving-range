@@ -116,3 +116,26 @@ func TestIntegrationBatchJobsShareNothing(t *testing.T) {
 		}
 	}
 }
+
+func TestIntegrationBatchSnapshotLimits(t *testing.T) {
+	t.Parallel()
+	b := integrationBatch(t, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	// Check the driver response before readSnapshot applies the host limits.
+	for _, tc := range []struct{ setup, want string }{
+		{"truncate -s 2097153 big", "snapshot byte limits"},
+		{"truncate -s 2M f{1..8}; echo x > extra", "snapshot byte limits"},
+		{"touch f{1..4097}", "4096 entries"},
+	} {
+		result, err := b.run(ctx, nil, nil, batchJob{Setup: tc.setup, Snapshot: true})
+		if err == nil || !strings.Contains(result.Error, tc.want) || len(result.Workspace) != 0 {
+			t.Fatalf("%s: got %d archive bytes, error %v", tc.setup, len(result.Workspace), err)
+		}
+	}
+	ch := model.Challenge{Fixtures: []model.Fixture{{Setup: "truncate -s 2M f{1..8}"}}}
+	files, err := b.workspace(ctx, ch, "")
+	if err != nil || len(files) != 8 || len(files["f1"]) != maxOutput {
+		t.Fatalf("snapshot at byte limits: got %d files, error %v", len(files), err)
+	}
+}

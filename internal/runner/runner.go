@@ -27,6 +27,7 @@ const DefaultImage = "driving-range-runtime:1"
 const ownerLabel = "io.driving-range.attempt"
 const maxOutput = 2 << 20
 const maxSnapshot = 16 << 20
+const maxArchive = 32 << 20
 const maxFiles = 4096
 
 var volumePattern = regexp.MustCompile(`^(golf-|driving-range-)[a-zA-Z0-9][a-zA-Z0-9_.-]{0,120}$`)
@@ -528,7 +529,7 @@ func safePath(name string) bool {
 
 // readSnapshot never extracts container paths onto the host filesystem.
 func readSnapshot(input io.Reader) (map[string]string, error) {
-	tr := tar.NewReader(io.LimitReader(input, 32<<20))
+	tr := tar.NewReader(io.LimitReader(input, maxArchive))
 	files := map[string]string{}
 	seen := map[string]bool{}
 	total := int64(0)

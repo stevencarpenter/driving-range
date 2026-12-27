@@ -153,26 +153,16 @@ func (r *Runner) fixtureCommand(ctx context.Context, parent model.Attempt, fixtu
 	}
 	id := rand.Text()
 	a := model.Attempt{ID: id, Workspace: "golf-check-" + id, EnvironmentID: parent.EnvironmentID}
-	// The random name is new, so no other attempt can own this volume, and this
-	// function holds the only container that uses it.
-	container := ""
+	if _, err := r.ensureVolume(ctx, a); err != nil {
+		return "", "", -1, err
+	}
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		var err error
-		if container != "" {
-			err = r.removeContainer(container)
-		}
-		if _, _, volumeErr := docker(cleanup, nil, "volume", "rm", "--force", a.Workspace); volumeErr != nil {
-			err = errors.Join(err, volumeErr)
-		}
-		if err != nil {
+		if err := r.Cleanup(cleanup, a); err != nil {
 			resultErr = errors.Join(resultErr, fmt.Errorf("validation cleanup failed: %w", err))
 		}
 	}()
-	if _, _, err := docker(ctx, nil, "volume", "create", "--label", ownerLabel+"="+a.ID, a.Workspace); err != nil {
-		return "", "", -1, err
-	}
 	container, err := r.create(ctx, a, false)
 	if err != nil {
 		return "", "", -1, err

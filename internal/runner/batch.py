@@ -20,6 +20,9 @@ import threading
 WORKSPACE = "/workspace"
 SECONDS = 10
 MAX_OUTPUT = 2 << 20
+MAX_SNAPSHOT = 16 << 20
+MAX_FILES = 4096
+MAX_ARCHIVE = 32 << 20
 PR_SET_CHILD_SUBREAPER = 36
 
 
@@ -112,6 +115,36 @@ def extract(archive):
              "--directory=" + WORKSPACE], base64.b64decode(archive))
 
 
+class Snapshot(io.BytesIO):
+    """Limit both file data and tar overhead before sending a snapshot."""
+
+    def write(self, data):
+        if self.tell() + len(data) > MAX_ARCHIVE:
+            raise ValueError("workspace exceeds archive byte limit")
+        return super().write(data)
+
+
+def snapshot():
+    count = total = 0
+
+    def check(entry):
+        nonlocal count, total
+        if entry.name == ".":
+            return entry
+        count += 1
+        if count > MAX_FILES:
+            raise ValueError("workspace exceeds 4096 entries")
+        total += entry.size
+        if entry.size > MAX_OUTPUT or total > MAX_SNAPSHOT:
+            raise ValueError("workspace exceeds snapshot byte limits")
+        return entry
+
+    with Snapshot() as archive:
+        with tarfile.open(fileobj=archive, mode="w") as tar:
+            tar.add(WORKSPACE, arcname=".", filter=check)
+        return base64.b64encode(archive.getvalue()).decode()
+
+
 def perform(job):
     stop_all()
     os.chmod(WORKSPACE, 0o755)  # first, because the last job may have locked it
@@ -131,10 +164,7 @@ def perform(job):
         with open(job["status"], encoding="ascii") as status:
             result["code"] = int(status.read())
     if job["snapshot"]:
-        archive = io.BytesIO()
-        with tarfile.open(fileobj=archive, mode="w") as tar:
-            tar.add(WORKSPACE, arcname=".")
-        result["workspace"] = base64.b64encode(archive.getvalue()).decode()
+        result["workspace"] = snapshot()
     return result
 
 

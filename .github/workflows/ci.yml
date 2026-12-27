@@ -59,7 +59,8 @@ jobs:
           persist-credentials: false
       - id: keys
         env:
-          IMAGE: ${{ hashFiles('runtime/**', '!runtime/README.md') }}
+          # A cache hit skips just setup, including the CLI and BuildImage.
+          IMAGE: ${{ hashFiles('runtime/**', '!runtime/README.md', 'justfile', 'cmd/golf/main.go', 'internal/app/app.go', 'internal/runner/runner.go') }}
           # Everything the docker job reads, including this file.
           INPUTS: ${{ hashFiles('runtime/**', '!runtime/README.md', '**/*.go', 'go.mod', 'go.sum', 'internal/**', 'scripts/smoke.py', 'justfile', '.github/workflows/ci.yml') }}
         run: |
@@ -122,8 +123,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .runtime-image.tar.zst
-          key: runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-${{ github.run_id }}
-          restore-keys: runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-
+          key: verified-runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-${{ github.run_id }}
+          restore-keys: verified-runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-
       # The two slow preparations share no state, so they run together.
       - name: Install native practice tools and prepare the runtime image
         shell: bash
@@ -139,14 +140,14 @@ jobs:
             docker save driving-range-runtime:1 | zstd -T0 -3 -o .runtime-image.tar.zst
           fi
           wait "$tools" || { cat apt.log; exit 1; }
+      - run: just integration
+      - run: just audit-solutions
+      - run: just smoke
       - if: steps.image.outputs.cache-matched-key == ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .runtime-image.tar.zst
-          key: runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - run: just integration
-      - run: just audit-solutions
-      - run: just smoke
+          key: verified-runtime-image-${{ runner.arch }}-${{ needs.plan.outputs.image }}-${{ github.run_id }}-${{ github.run_attempt }}
       # The file only has to exist. The key says which inputs passed.
       - run: touch .passed
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

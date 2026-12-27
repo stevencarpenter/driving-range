@@ -2,6 +2,7 @@ package runner
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/rand"
 	_ "embed"
@@ -10,7 +11,6 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
-	"strings"
 	"sync"
 	"time"
 
@@ -34,7 +34,7 @@ type sandbox struct {
 	container string
 	driver    *exec.Cmd
 	stdin     io.WriteCloser
-	stdout    *bufio.Reader
+	stdout    *bufio.Scanner
 	stderr    *limitedBuffer
 }
 
@@ -165,7 +165,7 @@ func (b *Batch) workspace(ctx context.Context, c model.Challenge, script string)
 	if result.Code != 0 {
 		return nil, fmt.Errorf("submission exited with status %d: %s", result.Code, SafeText(string(result.Stderr)))
 	}
-	return readSnapshot(strings.NewReader(string(result.Workspace)))
+	return readSnapshot(bytes.NewReader(result.Workspace))
 }
 
 func (b *Batch) fixtureCommand(ctx context.Context, fixture model.Fixture, submission map[string]string, argv []string) (string, string, int, error) {
@@ -231,13 +231,16 @@ func (s *sandbox) send(ctx context.Context, line []byte) ([]byte, error) {
 	defer stopKill()
 	_, err := s.stdin.Write(line)
 	if err == nil {
-		line, err = s.stdout.ReadBytes('\n')
+		if s.stdout.Scan() {
+			return s.stdout.Bytes(), nil
+		}
+		err = s.stdout.Err()
+		if err == nil {
+			err = io.ErrUnexpectedEOF
+		}
 	}
-	if err != nil {
-		s.stop()
-		return nil, errors.Join(ctx.Err(), fmt.Errorf("verification container stopped: %w: %s", err, SafeText(s.stderr.String())))
-	}
-	return line, nil
+	s.stop()
+	return nil, errors.Join(ctx.Err(), fmt.Errorf("verification container stopped: %w: %s", err, SafeText(s.stderr.String())))
 }
 
 func (s *sandbox) start() error {
@@ -256,7 +259,10 @@ func (s *sandbox) start() error {
 	if err = cmd.Start(); err != nil {
 		return err
 	}
-	s.driver, s.stdin, s.stdout = cmd, stdin, bufio.NewReader(stdout)
+	s.driver, s.stdin, s.stdout = cmd, stdin, bufio.NewScanner(stdout)
+	// Base64 expands the archive and both output streams by 4/3. Allow
+	// another KiB for JSON fields, padding and the newline.
+	s.stdout.Buffer(nil, (maxArchive+2*maxOutput)*4/3+1024)
 	return nil
 }
 
