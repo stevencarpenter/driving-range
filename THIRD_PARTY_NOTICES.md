@@ -32,7 +32,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## charm.land/bubbles/v2 v2.2.1 (LICENSE)
+## charm.land/bubbles/v2 v2.2.2 (LICENSE)
 
     MIT License
 
@@ -56,7 +56,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## charm.land/bubbletea/v2 v2.0.10 (LICENSE)
+## charm.land/bubbletea/v2 v2.4.1 (LICENSE)
 
     MIT License
 
@@ -80,7 +80,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## charm.land/lipgloss/v2 v2.0.6 (LICENSE)
+## charm.land/lipgloss/v2 v2.1.1 (LICENSE)
 
     MIT License
 
@@ -103,6 +103,36 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
+
+## github.com/bits-and-blooms/bitset v1.30.1 (LICENSE)
+
+    Copyright (c) 2014 the bitset authors. All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are
+    met:
+
+       * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+       * Redistributions in binary form must reproduce the above
+    copyright notice, this list of conditions and the following disclaimer
+    in the documentation and/or other materials provided with the
+    distribution.
+       * Neither the name of Google Inc. nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+    LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+    A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+    OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+    SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+    LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+    DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+    THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## github.com/charmbracelet/colorprofile v0.4.3 (LICENSE)
 
@@ -152,7 +182,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## github.com/charmbracelet/ultraviolet v0.0.0-20261001125412-878653296cfd (LICENSE)
+## github.com/charmbracelet/ultraviolet v0.0.0-20261204153200-39a299002c94 (LICENSE)
 
     MIT License
 
@@ -176,7 +206,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## github.com/charmbracelet/x/ansi v0.11.8 (LICENSE)
+## github.com/charmbracelet/x/ansi v0.12.2 (LICENSE)
 
     MIT License
 
@@ -272,7 +302,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## github.com/charmbracelet/x/vt v0.0.0-20261001101533-953920dd3285 (LICENSE)
+## github.com/charmbracelet/x/vt v0.1.0 (LICENSE)
 
     MIT License
 
@@ -448,7 +478,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## github.com/lucasb-eyer/go-colorful v1.4.1 (LICENSE)
+## github.com/lucasb-eyer/go-colorful v1.5.0 (LICENSE)
 
     Copyright (c) 2013 Lucas Beyer
 
@@ -470,7 +500,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## github.com/mattn/go-runewidth v0.0.30 (LICENSE)
+## github.com/mattn/go-runewidth v0.0.34 (LICENSE)
 
     The MIT License (MIT)
 
@@ -572,7 +602,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## github.com/rivo/uniseg v0.4.7 (LICENSE.txt)
+## github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 (LICENSE.txt)
 
     MIT License
 
@@ -680,7 +710,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## modernc.org/libc v1.79.0 (LICENSE)
+## modernc.org/libc v1.80.1 (LICENSE)
 
     Copyright (c) 2017 The Libc Authors. All rights reserved.
 
@@ -710,7 +740,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## modernc.org/libc v1.79.0 (LICENSE-3RD-PARTY.md)
+## modernc.org/libc v1.80.1 (LICENSE-3RD-PARTY.md)
 
     # Third-Party Software Notices
 
@@ -1139,7 +1169,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## modernc.org/sqlite v1.61.0 (LICENSE)
+## modernc.org/sqlite v1.64.0 (LICENSE)
 
     Copyright (c) 2017 The Sqlite Authors. All rights reserved.
 
@@ -1168,7 +1198,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## modernc.org/sqlite v1.61.0 (LICENSE-3RD-PARTY.md)
+## modernc.org/sqlite v1.64.0 (LICENSE-3RD-PARTY.md)
 
     # Third-Party Licenses
 
@@ -1215,7 +1245,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     | [Go](https://github.com/golang/go) | -- | BSD-3-Clause | modernc.org/libc | [N1](#N1) |
     | [go-netdb](https://github.com/dominikh/go-netdb) | -- | MIT | modernc.org/libc | [N1](#N1) |
     | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | v0.49.0 | BSD-3-Clause | github.com/google/pprof, github.com/mattn/go-isatty, modernc.org/libc, modernc.org/memory, `go.mod` | [L3](#L3) |
-    | [modernc.org/libc](https://pkg.go.dev/modernc.org/libc) | v1.79.0 | BSD-3-Clause | `go.mod` | [L4](#L4) |
+    | [modernc.org/libc](https://pkg.go.dev/modernc.org/libc) | v1.80.1 | BSD-3-Clause | `go.mod` | [L4](#L4) |
     | [modernc.org/mathutil](https://pkg.go.dev/modernc.org/mathutil) | v1.7.1 | BSD-3-Clause | modernc.org/fileutil, modernc.org/libc, modernc.org/memory, `go.mod` | [L4](#L4) |
     | [modernc.org/memory](https://pkg.go.dev/modernc.org/memory) | v1.12.1 | BSD-3-Clause, attribution reference | modernc.org/libc, `go.mod` | [L4](#L4), [L2](#L2), [L5](#L5), [L6](#L6) |
     | [musl libc](https://musl.libc.org/) | -- | MIT | modernc.org/libc | [N1](#N1) |
@@ -1260,8 +1290,8 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     | [golang.org/x/mod](https://pkg.go.dev/golang.org/x/mod) | v0.42.0 | BSD-3-Clause | modernc.org/libc | [L3](#L3) |
     | [golang.org/x/sync](https://pkg.go.dev/golang.org/x/sync) | v0.24.0 | BSD-3-Clause | modernc.org/libc | [L3](#L3) |
     | [golang.org/x/tools](https://pkg.go.dev/golang.org/x/tools) | v0.52.0 | BSD-3-Clause | modernc.org/libc | [L3](#L3) |
-    | [modernc.org/cc/v4](https://pkg.go.dev/modernc.org/cc/v4) | v4.30.3 | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
-    | [modernc.org/ccgo/v4](https://pkg.go.dev/modernc.org/ccgo/v4) | v4.37.0 | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
+    | [modernc.org/cc/v4](https://pkg.go.dev/modernc.org/cc/v4) | v4.30.6-0.20261101114202-1b9d1a076f6b | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
+    | [modernc.org/ccgo/v4](https://pkg.go.dev/modernc.org/ccgo/v4) | v4.38.1 | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
     | [modernc.org/gc/v2](https://pkg.go.dev/modernc.org/gc/v2) | v2.6.5 | BSD-3-Clause | modernc.org/libc | [L16](#L16) |
     | [modernc.org/gc/v3](https://pkg.go.dev/modernc.org/gc/v3) | v3.2.0 | BSD-3-Clause | modernc.org/libc | [L16](#L16) |
     | [modernc.org/goabi0](https://pkg.go.dev/modernc.org/goabi0) | v0.2.0 | BSD-3-Clause | modernc.org/libc | [L17](#L17) |
@@ -2785,7 +2815,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
 
     ---
 
-## modernc.org/sqlite v1.61.0 (LICENSE-SQLITE)
+## modernc.org/sqlite v1.64.0 (LICENSE-SQLITE)
 
     SQLite Is Public Domain
 
@@ -2813,7 +2843,7 @@ License texts for modules linked into the macOS arm64 and Linux amd64/arm64 bina
     public domain dedications on file. So the SQLite code base is clean and is
     uncontaminated with licensed code from other projects.
 
-## modernc.org/sqlite v1.61.0 (LICENSE-SQLITE_VEC)
+## modernc.org/sqlite v1.64.0 (LICENSE-SQLITE_VEC)
 
     MIT License
 
